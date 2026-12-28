@@ -330,3 +330,18 @@ let rows=await request(table+'?select=payload,revision')
 if(rows.length!==1||!valid(rows[0].payload))throw Error()
 rev=rows[0].revision;data=rows[0].payload;render();$('login').hidden=true;$('work').hidden=false;$('sync').textContent='Connected · Sign-out after 20 minutes of inactivity';touch()})
 
+;(()=>{
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
+add(document.head,`<style>
+body{padding-bottom:env(safe-area-inset-bottom)}#installBar{background:#e2f6f0;text-align:center;padding:9px;font-size:14px;color:#10574f}#installBar button{color:#075d56;font-weight:bold;border:0;background:transparent;text-decoration:underline;padding:6px}#installHelp{padding:10px;line-height:1.6}#login{margin:3vh auto}#login input{font-size:16px}#login button{min-height:44px}
+@media(display-mode:standalone){#installBar{display:none}}
+@media(max-width:480px){header strong{font-size:19px}header{padding:12px}#login{padding:21px}}
+</style>`)
+document.querySelector('header').insertAdjacentHTML('afterend','<div id="installBar">DS PeoplePro <button id="installP">Install app ↓</button><div hidden id="installHelp">Android · Open in Chrome, tap ⋮ → Add to Home screen → Install.<br>iPhone · Open in Safari, tap Share → Add to Home Screen → Add.<br>Internet is required for sign-in and records.</div></div>')
+let promptInstall
+if(navigator.standalone)$('installBar').hidden=true
+window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();promptInstall=ev})
+window.addEventListener('appinstalled',()=>{$('installBar').hidden=true})
+$('installP').onclick=async()=>{if(!promptInstall){$('installHelp').hidden=!$('installHelp').hidden;return}
+let event=promptInstall;promptInstall=null;await event.prompt();await event.userChoice}
+})()
