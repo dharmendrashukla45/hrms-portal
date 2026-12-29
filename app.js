@@ -302,14 +302,14 @@ add($('work'),`
 <p class="opsNote">Owner entry · Full calendar days, including weekends, up to 90 days. Approval marks Leave only on unmarked dates. Cancel an approval here to release its dates. No automatic balance deductions.</p></div>
 <div class="panel"><div id="leaveSum" class="opsSum"></div><div class="opsScroll"><table><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Review</th></tr></thead><tbody id="leaveBody"></tbody></table></div></div></section>
 <section id="punch" hidden><small class="eyebrow">Attendance</small><h1>Biometric punch import</h1>
-<div class="panel"><button id="samplePunch" class="secondary">↓ CSV template</button><p class="opsNote">Use the daily summary exported from your machine. One line per employee per day. Keep the template headers. Enter dates as YYYY-MM-DD and times as HH:MM (24-hour IST). Only same-day shifts with both times are supported. No biometric images or identifiers beyond employee ID.</p>
+<div class="panel"><button id="samplePunch" class="secondary">↓ CSV template</button><p class="opsNote">Use the daily summary exported from your machine. One line per employee per day. Keep the template headers. Enter dates as YYYY-MM-DD and times as HH:MM (24-hour IST). For night shifts use the shift start date and add +1 after the next-day out time, e.g. 22:00,06:00+1. Both times are required. No biometric images or identifiers beyond employee ID.</p>
 <label>CSV · 2 MB maximum · 2,000 rows<input type="file" id="punchFile" accept=".csv,text/csv"></label>
 <p id="punchMsg" role="status"></p><div class="opsScroll"><table><thead><tr><th>Employee ID</th><th>Date</th><th>In</th><th>Out</th><th>Elapsed</th><th>Result</th></tr></thead><tbody id="punchBody"></tbody></table></div><p class="opsNote">Each valid row will mark Present. Existing attendance is protected. Resolve all errors before importing.</p><button id="commitPunch" class="primary" disabled>Import punches</button> <button id="discardPunch" class="secondary">Clear</button></div></section>
 <section id="salary" hidden><small class="eyebrow">Planning only · INR</small><h1>Monthly payroll preview</h1>
 <div class="panel"><div class="toolbar"><label>Salary month<input type="month" id="payMonth" required></label><button class="secondary" id="payExport">↓ Export draft CSV</button></div>
 <p class="notice">For testing only. Active employees with a joining date in or before this month. Paid days start with Present, Holiday and Weekly Off entries plus approved CL, SL and EL. Review unmarked days and manually entered leave before using a draft.</p>
-<p class="opsNote">Gross = current monthly earnings × paid days ÷ calendar days. Full monthly deductions from Employee Master are subtracted unchanged. No automatic statutory calculations, payments or final payslips. Paid-day edits reset on month change, data update or sign-out.</p>
-<div id="paySum" class="opsSum"></div><div class="opsScroll"><table><thead><tr><th>Employee</th><th>Unmarked</th><th>Leave to review</th><th>Paid days</th><th>Monthly gross</th><th>Earned gross</th><th>Deductions</th><th>Net draft</th></tr></thead><tbody id="payBody"></tbody></table></div></div></section>`)
+<p class="opsNote">Gross = current monthly earnings × paid days ÷ calendar days. Employee Master deductions apply unless adjusted in PF / ESIC. Select PF / ESIC per employee to estimate contributions. Default is off to avoid double deductions. No payments or statutory filing. Draft settings reset on month change, data update or sign-out.</p>
+<div id="paySum" class="opsSum"></div><div class="opsScroll"><table><thead><tr><th>Employee</th><th>Unmarked</th><th>Leave to review</th><th>Paid days</th><th>Actions</th><th>Monthly gross</th><th>Earned gross</th><th>Deductions</th><th>Net draft</th><th>Employee share</th></tr></thead><tbody id="payBody"></tbody></table></div></div></section>`)
 $('payMonth').value=today().slice(0,7)
 const leaveList=()=>data.leaves||[],who=id=>data.employees.find(e=>e.id===id)
 const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
@@ -364,13 +364,21 @@ $('punchFile').onchange=async ev=>{
  punchStage=rows.map(([employeeId,date,clockIn,clockOut])=>({employeeId,date,clockIn,clockOut,status:'Present'}));previewPunch()
  }catch{clearPunch('Could not read file. Use the CSV template.')}}
 function previewPunch(){
+ let intervals=new Map()
+ function overlap(a){
+ if(!a.clockIn||!a.clockOut)return false
+ let stamp=Date.parse(a.date)/60000,minute=x=>Number(x.slice(0,2))*60+Number(x.slice(3,5)),s=stamp+minute(a.clockIn),end=stamp+minute(a.clockOut)+(a.clockOut.endsWith('+1')?1440:0)
+ let spans=intervals.get(a.employeeId)||[],conflict=spans.some(([l,h])=>l<end&&h>s)
+ spans.push([s,end]);intervals.set(a.employeeId,spans);return conflict}
+ for(let a of data.attendance)if(a.clockIn)overlap(a)
  let seen=new Set(data.attendance.map(a=>JSON.stringify([a.employeeId,a.date]))),bad=0
  $('punchBody').replaceChildren()
  for(let a of punchStage){
  let {employeeId:id,date:d,clockIn:i,clockOut:o}=a,e=who(id),key=JSON.stringify([id,d])
- let error=!e||!active(e)?'Unknown or inactive ID':!validDate(d)||d<e.doj||d>today()?'Check date':![i,o].every(v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v))||o<=i?'Check times':seen.has(key)?'Duplicate or existing date':''
+ let overnight=o.endsWith('+1'),out=overnight?o.slice(0,-2):o
+ let error=!e||!active(e)?'Unknown or inactive ID':!validDate(d)||d<e.doj||d>today()?'Check date':![i,out].every(v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v))||(overnight?out>=i:out<=i)?'Check times':seen.has(key)?'Duplicate or existing date':overlap(a)?'Overlapping shift':''
  seen.add(key);if(error)bad++
- let row=$('punchBody').insertRow(),mins=v=>Number(v.slice(0,2))*60+Number(v.slice(3)),elapsed=mins(o)-mins(i)
+ let row=$('punchBody').insertRow(),mins=v=>Number(v.slice(0,2))*60+Number(v.slice(3)),elapsed=mins(out)-mins(i)+(overnight?1440:0)
  for(let v of [id,d,i,o,error?'—':Math.floor(elapsed/60)+'h '+elapsed%60+'m',error||'Ready'])td(row,v)
  if(error)row.className='danger'}
  let full=data.attendance.length+punchStage.length>=100000
@@ -395,19 +403,77 @@ function payrollView(){
  let row=$('payBody').insertRow(),salary=k=>Math.round(Number(e[k]||0)*100),monthly=['basic','hra','other','da'].reduce((sum,k)=>sum+salary(k),0),ded=salary('deductions')
  td(row,e.id+' · '+e.name);td(row,unmarked);td(row,manual)
  let input=document.createElement('input');input.type='number';input.min=0;input.max=eligible;input.step=0.5;input.required=true;input.value=paid;input.setAttribute('aria-label',e.id+' paid days');row.insertCell().append(input)
- td(row,monthly/100);let earned=row.insertCell();td(row,ded/100);let net=row.insertCell()
- draft.push({e,monthly,ded,input,days,earned,net,unmarked,manual});input.oninput=totalDraft}
+ let acts=row.insertCell(),config=document.createElement('button'),slipBtn=document.createElement('button')
+ config.textContent='PF / ESIC';slipBtn.textContent='Payslip';config.className='secondary';slipBtn.className='primary';acts.append(config,slipBtn)
+ td(row,monthly/100);let earned=row.insertCell(),dedCell=td(row,ded/100),net=row.insertCell(),detail=row.insertCell()
+ let item={slipBtn,dedCell,detail,e,monthly,ded,input,days,earned,net,unmarked,manual}
+ config.onclick=()=>openPay(item,false);slipBtn.onclick=()=>openPay(item,true)
+ draft.push(item);input.oninput=totalDraft}
  totalDraft()}
+add(document.head,`<style>
+#payDialog{width:min(94vw,620px);border:0;border-radius:18px;padding:24px;color:#102e42;max-height:88vh}#payDialog::backdrop{background:#092535a8}
+#payDialog form{display:block}#payDialog label{margin:12px 0}#payDialog .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#payDialog input{max-width:none}#payDialog .line{border-bottom:1px solid #dde7ec;padding-bottom:7px;margin:8px 0}#payDialog .line small{font-size:14px;color:#102e42}
+#payDialog h3{color:#096e67;font-size:15px}#payDialog .line:last-child{font-weight:bold}#payDialog .primary{margin-top:12px}
+@media print{body>*:not(#payDialog),#payDialog button,#payDialog form{display:none!important}body{background:white}#payDialog[open]{position:static;width:100%;max-height:none;overflow:visible;padding:0;margin:0}#payDialog::backdrop{background:white}}
+</style>`)
+add(document.body,`<dialog id="payDialog" aria-labelledby="pdTitle"><div class="toolbar"><small class="eyebrow">DS PeoplePro · Draft only</small><button class="secondary" id="pdClose">Close</button></div><h2 id="pdTitle"></h2><div id="pdDetails"></div>
+<form id="pfForm"><p class="notice">Monthly estimates only. Confirm membership, applicable wage basis, ceiling and exemptions before applying. Settings apply to this draft only.</p>
+<label>Employee and employer PF rate<select name="pf"><option value="0">Off · use existing deductions</option><option value="12">12% each</option><option value="10">10% each</option></select></label>
+<div class="pair"><label>PF wages earned ₹<input type="number" name="pfBase" placeholder="Basic + DA earned" min="0" step=".01" max="99999999"></label><label>PF ceiling ₹<input name="cap" type="number" step=".01" min=".01" max="99999999" placeholder="Blank = uncapped"></label></div>
+<label>ESIC<select name="esi"><option value="0">Off · use existing deductions</option><option value="both">Employee 0.75% + employer 3.25%</option><option value="employer">Employee exempt · employer 3.25%</option></select></label>
+<label>ESI wages earned ₹<input name="esiBase" type="number" min="0" max="99999999" step=".01" placeholder="Earned gross"></label>
+<label>Other deductions for this month ₹<input name="otherDed" type="number" min="0" max="99999999" step=".01" required></label>
+<p class="opsNote">Remove any employee PF or ESIC already included in deductions before enabling that contribution. Manually entered wage amounts stay fixed when paid days change.</p>
+<label><input type="checkbox" name="checked" required> I checked eligibility, wages, ceiling and deductions.</label>
+<button class="primary">Apply to draft</button></form>
+<div id="slip" hidden><div id="slipLines"></div><p class="opsNote">Estimate based on current Employee Master and reviewed paid days. Employer shares are shown for reference. This is not a payment record.</p><button id="printSlip" class="primary">Print / Save PDF</button></div></dialog>`)
+let selectedDraft
+const pd=$('payDialog'),pfForm=$('pfForm'),rupee=n=>'₹'+(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
+$('pdClose').onclick=()=>pd.close()
+$('printSlip').onclick=()=>window.print()
+function openPay(r,showSlip){
+ selectedDraft=r
+ $('pdTitle').textContent=(showSlip?'Payslip preview · ':'Contributions · ')+monthNow
+ $('pdDetails').textContent=[r.e.name,r.e.id,r.e.designation,r.e.dept,unitOf(r.e)?.company,unitOf(r.e)?.unit].filter(Boolean).join(' · ')
+ pfForm.hidden=showSlip;$('slip').hidden=!showSlip
+ if(showSlip){
+ $('slipLines').replaceChildren()
+ let sum=0
+ line('slipLines','Paid days',r.input.value+' / '+r.days)
+ for(let [k,title] of [['basic','Basic'],['da','DA'],['hra','HRA'],['other','Other allowances']]){
+ let a=Math.round(Number(r.e[k]||0)*100*(+r.input.value)/r.days);sum+=a;line('slipLines',title,rupee(a))}
+ if(sum!==r.gross)line('slipLines','Rounding',rupee(r.gross-sum))
+ for(let [title,n] of [['Earned gross',r.gross],['Employee PF',r.pf],['Employee ESIC',r.esi],['Other / existing deductions',r.otherDed],['Total deductions',r.totalDed],['Net draft',r.takeHome]])line('slipLines',title,rupee(n))
+ line('slipLines','Employer PF incl. pension share · estimate',rupee(r.pf))
+ line('slipLines','Employer ESIC · estimate',rupee(r.erEsi))
+ line('slipLines','Calculation',r.cfg?'Reviewed settings':'Existing deductions only')
+ }else{
+ pfForm.reset()
+ for(let [k,v] of Object.entries(r.cfg||{otherDed:r.ded/100}))if(k!=='checked')pfForm.elements.namedItem(k).value=v
+ pfForm.elements.namedItem('checked').checked=false}
+ pd.showModal()}
+pfForm.onsubmit=ev=>{ev.preventDefault();selectedDraft.cfg=fields(pfForm);pd.close();totalDraft()}
 function totalDraft(){
  let total=0,invalid=false
  for(let r of draft){
- let earned=Math.round(r.monthly*Number(r.input.value)/r.days),net=earned-r.ded,ok=r.input.validity.valid&&Number.isFinite(net)&&net>=0&&r.monthly>0&&r.ded>=0
+ const c=r.cfg||{},earned=Math.round(r.monthly*Number(r.input.value)/r.days)
+ const pfBase=c.pfBase?Math.round(c.pfBase*100):Math.round((Number(r.e.basic||0)+Number(r.e.da||0))*100*Number(r.input.value)/r.days)
+ const esiBase=c.esiBase?Math.round(c.esiBase*100):earned
+ r.pf=Math.round(Math.min(pfBase,c.cap?Math.round(c.cap*100):Infinity)*Number(c.pf||0)/10000)*100
+ r.esi=c.esi==='both'?Math.ceil(esiBase*75/1000000)*100:0
+ r.erEsi=['both','employer'].includes(c.esi)?Math.ceil(esiBase*325/1000000)*100:0
+ r.otherDed=r.cfg?Math.round(c.otherDed*100):r.ded
+ r.totalDed=r.otherDed+r.pf+r.esi;r.gross=earned
+ let net=earned-r.totalDed,ok=r.input.validity.valid&&Number.isFinite(net)&&net>=0&&r.monthly>0&&r.otherDed>=0&&r.pf>=0&&r.esi>=0
+ r.takeHome=net;r.slipBtn.disabled=!ok
  r.earned.textContent=earned/100;r.net.textContent=ok?net/100:'Review pay'
+ r.dedCell.textContent=r.totalDed/100;r.detail.textContent=r.cfg?'PF '+r.pf/100+' · ESI '+r.esi/100:'Existing only'
  if(!ok)invalid=true
- total+=net;r.row=[r.e.id,r.e.name,r.unmarked,r.manual,+r.input.value,r.monthly/100,earned/100,r.ded/100,net/100]}
+ total+=net;r.row=[r.e.id,r.e.name,r.unmarked,r.manual,+r.input.value,r.monthly/100,earned/100,r.otherDed/100,r.pf/100,r.esi/100,r.totalDed/100,net/100,r.pf/100,r.erEsi/100,c.pf||'Off',c.cap||'',c.esi||'Off']}
  $('paySum').textContent=draft.length+' employees · '+(invalid?'Review paid days, salary and deductions':'Net draft ₹'+(total/100).toLocaleString('en-IN'))
  $('payExport').disabled=!draft.length||invalid}
-$('payExport').onclick=()=>{totalDraft();if(!$('payExport').disabled)csvOut('Draft-'+monthNow,[['ID','Name','Unmarked','Manual leave','Paid days','Monthly gross','Earned','Deductions','Draft net'],...draft.map(r=>r.row)])}
+$('payExport').onclick=()=>{totalDraft();if(!$('payExport').disabled)csvOut('Draft-'+monthNow,[['ID','Name','Unmarked','Manual leave','Paid days','Monthly gross','Earned','Other or existing deductions','Employee PF','Employee ESIC','Deductions','Draft net','Employer PF incl pension','Employer ESIC','PF rate %','PF cap','ESI mode'],...draft.map(r=>r.row)])}
 
 function render(){
 refreshOps()
