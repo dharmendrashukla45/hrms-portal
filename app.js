@@ -308,7 +308,7 @@ add($('work'),`
 <section id="salary" hidden><small class="eyebrow">Planning only · INR</small><h1>Monthly payroll preview</h1>
 <div class="panel"><div class="toolbar"><label>Salary month<input type="month" id="payMonth" required></label><button class="secondary" id="payExport">↓ Export draft CSV</button></div>
 <p class="notice">For testing only. Active employees with a joining date in or before this month. Paid days start with Present, Holiday and Weekly Off entries plus approved CL, SL and EL. Review unmarked days and manually entered leave before using a draft.</p>
-<p class="opsNote">Gross = current monthly earnings × paid days ÷ calendar days. Employee Master deductions apply unless adjusted in PF / ESIC. Select PF / ESIC per employee to estimate contributions. Default is off to avoid double deductions. No payments or statutory filing. Draft settings reset on month change, data update or sign-out.</p>
+<p class="opsNote">Gross = current monthly earnings × paid days ÷ calendar days. Employee Master deductions apply unless adjusted in PF / ESIC. Select PF / ESIC per employee to estimate contributions. No new deduction until you apply settings. Verify the proposed rates and remove duplicates. No payments or statutory filing. Draft settings reset on month change, data update or sign-out.</p>
 <div id="paySum" class="opsSum"></div><div class="opsScroll"><table><thead><tr><th>Employee</th><th>Unmarked</th><th>Leave to review</th><th>Paid days</th><th>Actions</th><th>Monthly gross</th><th>Earned gross</th><th>Deductions</th><th>Net draft</th><th>Employee share</th></tr></thead><tbody id="payBody"></tbody></table></div></div></section>`)
 $('payMonth').value=today().slice(0,7)
 const leaveList=()=>data.leaves||[],who=id=>data.employees.find(e=>e.id===id)
@@ -420,9 +420,9 @@ add(document.head,`<style>
 add(document.body,`<dialog id="payDialog" aria-labelledby="pdTitle"><div class="toolbar"><small class="eyebrow">DS PeoplePro · Draft only</small><button class="secondary" id="pdClose">Close</button></div><h2 id="pdTitle"></h2><div id="pdDetails"></div>
 <form id="pfForm"><p class="notice">Monthly estimates only. Confirm membership, applicable wage basis, ceiling and exemptions before applying. Settings apply to this draft only.</p>
 <label>Employee and employer PF rate<select name="pf"><option value="0">Off · use existing deductions</option><option value="12">12% each</option><option value="10">10% each</option></select></label>
-<div class="pair"><label>PF wages earned ₹<input type="number" name="pfBase" placeholder="Basic + DA earned" min="0" step=".01" max="99999999"></label><label>PF ceiling ₹<input name="cap" type="number" step=".01" min=".01" max="99999999" placeholder="Blank = uncapped"></label></div>
-<label>ESIC<select name="esi"><option value="0">Off · use existing deductions</option><option value="both">Employee 0.75% + employer 3.25%</option><option value="employer">Employee exempt · employer 3.25%</option></select></label>
-<label>ESI wages earned ₹<input name="esiBase" type="number" min="0" max="99999999" step=".01" placeholder="Earned gross"></label>
+<div class="pair"><label>PF wages earned ₹<input type="number" name="pfBase" placeholder="Auto · monthly wage × paid fraction" min="0" step=".01" max="99999999"></label><label>PF ceiling ₹<input name="cap" type="number" step=".01" min=".01" max="99999999" placeholder="Blank = uncapped"></label></div>
+<label>ESIC<select name="esi"><option value="0">Off · use existing deductions</option><option value="both">Employee 0.75% + employer 3.25%</option><option value="employee">Employer relief · employee 0.75% only</option><option value="employer">Employee exempt · employer 3.25%</option></select></label>
+<label>ESI wages earned ₹<input name="esiBase" type="number" min="0" max="99999999" step=".01" placeholder="Auto · wage or earned gross"></label>
 <label>Other deductions for this month ₹<input name="otherDed" type="number" min="0" max="99999999" step=".01" required></label>
 <p class="opsNote">Remove any employee PF or ESIC already included in deductions before enabling that contribution. Manually entered wage amounts stay fixed when paid days change.</p>
 <label><input type="checkbox" name="checked" required> I checked eligibility, wages, ceiling and deductions.</label>
@@ -432,6 +432,66 @@ let selectedDraft
 const pd=$('payDialog'),pfForm=$('pfForm'),rupee=n=>'₹'+(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})
 $('pdClose').onclick=()=>pd.close()
 $('printSlip').onclick=()=>window.print()
+function wageGuide(e){
+ let basic=Math.round((Number(e.basic||0)+Number(e.da||0))*100)
+ let other=Math.round((Number(e.other||0)+Number(e.hra||0))*100)
+ return Math.max(basic,Math.round((basic+other)/2))/100}
+const rulesLinks='<p class="opsNote">Central rules for covered establishments in Uttarakhand · <a target="_blank" rel="noopener noreferrer" href="https://www.labour.gov.in/static/uploads/2026/12/c04cb2d8b2c5c0cf867ffa37f23f7f43.pdf">Ministry guidance</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.indiacode.nic.in/bitstream/123456789/16823/1/a2020-36.pdf">Social Security Code</a></p>'
+pfForm.insertAdjacentHTML('afterbegin',`<div class="notice"><b>Uttarakhand · Standard monthly estimate</b>
+<p>December 2026 onward. Review monthly wages under section 2(88). Starting estimate uses the higher of Basic + DA and half of the four recorded earnings. Correct for retaining allowance, other included payments, excluded items and applicable add-backs before applying.</p>
+<label>Verified monthly statutory wage ₹<input type="number" name="statWage" min=".01" max="99999999" step=".01"></label>
+<label>ESI entry ceiling<select name="esiLimit"><option value="21000">Standard ₹21,000</option><option value="25000">Eligible disability category ₹25,000</option></select></label>
+<button type="button" id="suggestRules" class="secondary">Suggest PF &amp; ESIC</button><p id="ruleInfo" role="status"></p>
+<p>Standard PF assumes a covered member, 12% per side up to ₹25,000. ESI uses the full monthly wage for entry, not reduced attendance pay. Verify existing coverage, employee exemptions and employer relief separately. Change the selections below as needed.</p></div>`)
+add(pfForm,rulesLinks)
+const control=k=>pfForm.elements.namedItem(k)
+function suggest(){
+ let w=Number(control('statWage').value)
+ if(monthNow<'2026-12'||!control('statWage').checkValidity()||!w){$('ruleInfo').textContent='Verify the wage and use a month from December 2026. Earlier months require manual settings.';return}
+ control('pf').value='12';control('cap').value='25000'
+ control('esi').value=w<=+control('esiLimit').value?'both':'0'
+ control('pfBase').value='';control('esiBase').value=''
+ control('checked').checked=false
+ $('ruleInfo').textContent='Suggested · PF 12% each · '+(control('esi').value==='both'?'ESI within limit':'Above ESI entry limit · verify continuing coverage')+'. Confirm before applying.'
+}
+$('suggestRules').onclick=suggest
+for(let k of ['statWage','esiLimit'])control(k).oninput=()=>{control('checked').checked=false;$('ruleInfo').textContent='Recalculate suggestions or verify manual selections.'}
+add(menu,'<button data-tab="gratuity"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg>Gratuity</button>')
+add($('work'),`<section id="gratuity" hidden><small class="eyebrow">Uttarakhand · Exit calculation</small><h1>Gratuity estimate</h1>
+<div class="panel"><p class="notice">Monthly-rated, regular employees with continuous service. Dates include the last working day. Review service breaks, better contractual terms and exceptions separately. No deduction from net pay.</p>
+<form id="gForm"><label>Employee<select id="gEmployee"></select></label><label>Date of joining<input type="date" id="gStart" required min="1900-01-01" max="9998-12-31"></label><label>Last working day<input type="date" id="gEnd" min="2025-11-21" max="9998-12-31" required></label><label>Last monthly statutory wage ₹<input id="gWage" type="number" step=".01" min=".01" max="99999999" required></label><label>Exit category<select id="gCase"><option value="standard">Regular resignation / retirement</option><option value="review">Fixed term, death, disability or other</option></select></label><button class="primary">Calculate gratuity</button></form>
+<p class="opsNote">Check the prefilled wage. It estimates Basic + DA or 50% of recorded monthly earnings, whichever is higher. Enter the verified last wage including applicable retaining allowance and wage adjustments.</p><div id="gAnswer" role="status"></div>
+<p class="opsNote">Last monthly wages × 15 ÷ 26 × qualifying years. Count an additional year only if the remainder exceeds six calendar months. Standard statutory ceiling ₹20 lakh.</p>${rulesLinks}</div></section>`)
+nav('gratuity').onclick=()=>{
+ for(let b of menu.querySelectorAll('button'))b.classList.toggle('active',b===nav('gratuity'))
+ for(let s of document.querySelectorAll('main section'))s.hidden=s.id!=='gratuity'
+ $('gEmployee').replaceChildren(new Option('Manual estimate',''))
+ for(let e of data.employees)$('gEmployee').add(new Option(e.id+' · '+e.name,e.id))
+ $('gEmployee').onchange();window.scrollTo(0,0)}
+$('gEmployee').onchange=()=>{
+ const e=who($('gEmployee').value)
+ $('gStart').value=e?.doj||'';$('gEnd').value=e?.exit||today();$('gWage').value=e?wageGuide(e):'';$('gCase').value=e?.contract==='Fixed term'?'review':'standard';$('gAnswer').replaceChildren()}
+$('gForm').oninput=()=>$('gAnswer').replaceChildren()
+function gratuityEstimate(start,end,w){
+ const a=new Date(start),b=new Date(Date.parse(end)+86400000)
+ function anniversary(m){
+ let y=a.getUTCFullYear(),month=a.getUTCMonth()+m
+ return Date.UTC(y,month,Math.min(a.getUTCDate(),new Date(Date.UTC(y,month+1,0)).getUTCDate()))}
+ let years=b.getUTCFullYear()-a.getUTCFullYear()
+ if(+b<anniversary(years*12))years--
+ let counted=years+Number(+b>anniversary(years*12+6))
+ return {years,counted,amount:Math.round(Math.round(w*100)*15*counted/2600)}}
+$('gForm').onsubmit=ev=>{
+ ev.preventDefault();let start=$('gStart').value,end=$('gEnd').value,w=Number($('gWage').value),out=$('gAnswer');out.replaceChildren()
+ if(end<start){out.textContent='Last working day must be on or after joining.';return}
+ if($('gCase').value!=='standard'){out.textContent='Special eligibility or pro-rata rules may apply. Verify the exit category and service before calculating.';return}
+ let g=gratuityEstimate(start,end,w)
+ line('gAnswer','Completed years',g.years)
+ if(g.years<5){out.textContent='Below five calendar years. Check continuous service and exceptions before deciding eligibility.';return}
+ line('gAnswer','Qualifying years',g.counted)
+ line('gAnswer','Before statutory ceiling',rupee(g.amount*100))
+ line('gAnswer','Estimated gratuity',rupee(Math.min(2000000,g.amount)*100))}
+
 function openPay(r,showSlip){
  selectedDraft=r
  $('pdTitle').textContent=(showSlip?'Payslip preview · ':'Contributions · ')+monthNow
@@ -450,6 +510,10 @@ function openPay(r,showSlip){
  line('slipLines','Calculation',r.cfg?'Reviewed settings':'Existing deductions only')
  }else{
  pfForm.reset()
+ control('statWage').value=r.cfg?.statWage??(monthNow>='2026-12'?wageGuide(r.e)||'':'')
+ $('ruleInfo').textContent=monthNow<'2026-12'?'Manual review for historical periods. Split September 2026 outside this preview.':''
+ $('suggestRules').disabled=monthNow<'2026-12'
+ if(!r.cfg&&monthNow>='2026-12')suggest()
  for(let [k,v] of Object.entries(r.cfg||{otherDed:r.ded/100}))if(k!=='checked')pfForm.elements.namedItem(k).value=v
  pfForm.elements.namedItem('checked').checked=false}
  pd.showModal()}
@@ -458,10 +522,11 @@ function totalDraft(){
  let total=0,invalid=false
  for(let r of draft){
  const c=r.cfg||{},earned=Math.round(r.monthly*Number(r.input.value)/r.days)
- const pfBase=c.pfBase?Math.round(c.pfBase*100):Math.round((Number(r.e.basic||0)+Number(r.e.da||0))*100*Number(r.input.value)/r.days)
- const esiBase=c.esiBase?Math.round(c.esiBase*100):earned
+ const statutory=c.statWage?Math.round(Math.round(Number(c.statWage)*100)*Number(r.input.value)/r.days):null
+ const pfBase=c.pfBase?Math.round(c.pfBase*100):statutory??Math.round((Number(r.e.basic||0)+Number(r.e.da||0))*100*Number(r.input.value)/r.days)
+ const esiBase=c.esiBase?Math.round(c.esiBase*100):statutory??earned
  r.pf=Math.round(Math.min(pfBase,c.cap?Math.round(c.cap*100):Infinity)*Number(c.pf||0)/10000)*100
- r.esi=c.esi==='both'?Math.ceil(esiBase*75/1000000)*100:0
+ r.esi=['both','employee'].includes(c.esi)?Math.ceil(esiBase*75/1000000)*100:0
  r.erEsi=['both','employer'].includes(c.esi)?Math.ceil(esiBase*325/1000000)*100:0
  r.otherDed=r.cfg?Math.round(c.otherDed*100):r.ded
  r.totalDed=r.otherDed+r.pf+r.esi;r.gross=earned
@@ -470,10 +535,10 @@ function totalDraft(){
  r.earned.textContent=earned/100;r.net.textContent=ok?net/100:'Review pay'
  r.dedCell.textContent=r.totalDed/100;r.detail.textContent=r.cfg?'PF '+r.pf/100+' · ESI '+r.esi/100:'Existing only'
  if(!ok)invalid=true
- total+=net;r.row=[r.e.id,r.e.name,r.unmarked,r.manual,+r.input.value,r.monthly/100,earned/100,r.otherDed/100,r.pf/100,r.esi/100,r.totalDed/100,net/100,r.pf/100,r.erEsi/100,c.pf||'Off',c.cap||'',c.esi||'Off']}
+ total+=net;r.row=[r.e.id,r.e.name,r.unmarked,r.manual,+r.input.value,r.monthly/100,earned/100,r.otherDed/100,r.pf/100,r.esi/100,r.totalDed/100,net/100,r.pf/100,r.erEsi/100,c.pf||'Off',c.cap||'',c.esi||'Off',c.statWage||'',pfBase/100,esiBase/100]}
  $('paySum').textContent=draft.length+' employees · '+(invalid?'Review paid days, salary and deductions':'Net draft ₹'+(total/100).toLocaleString('en-IN'))
  $('payExport').disabled=!draft.length||invalid}
-$('payExport').onclick=()=>{totalDraft();if(!$('payExport').disabled)csvOut('Draft-'+monthNow,[['ID','Name','Unmarked','Manual leave','Paid days','Monthly gross','Earned','Other or existing deductions','Employee PF','Employee ESIC','Deductions','Draft net','Employer PF incl pension','Employer ESIC','PF rate %','PF cap','ESI mode'],...draft.map(r=>r.row)])}
+$('payExport').onclick=()=>{totalDraft();if(!$('payExport').disabled)csvOut('Draft-'+monthNow,[['ID','Name','Unmarked','Manual leave','Paid days','Monthly gross','Earned','Other or existing deductions','Employee PF','Employee ESIC','Deductions','Draft net','Employer PF incl pension','Employer ESIC','PF rate %','PF cap','ESI mode','Reviewed monthly wage','PF wages before cap','ESI wages'],...draft.map(r=>r.row)])}
 
 function render(){
 refreshOps()
