@@ -664,3 +664,43 @@ $('installP').onclick=async()=>{if(!promptInstall){$('installHelp').hidden=!$('i
 let event=promptInstall;promptInstall=null;await event.prompt();await event.userChoice}
 })()
 
+
+;(()=>{
+document.querySelector('#login h1').textContent='Admin sign in'
+add($('login'),'<p><a style="color:#096e67;font-weight:650" href="/employee.html">Employee sign in →</a></p>')
+add(menu,'<button data-tab="accounts">Employee Access</button>')
+add($('work'),`<section id="accounts" hidden><div class="panel"><h2>Employee Access</h2>
+<p>Verify the work email in Employee Master and copy the matching User UID from <a href="https://supabase.com/dashboard/project/dlfeyfmfjrvbggagmylz/auth/users" target="_blank" rel="noopener noreferrer">Supabase Users</a>. Use a separate account for each person.</p>
+<form id="linkStaff"><label>Active employee<select required id="staffPick" style="max-width:100%"></select></label><label>User UID<input required id="staffUid" autocomplete="off" placeholder="Paste verified user UUID"></label><button class="primary">Link account</button></form>
+<p>Only name, ID, work email, department and designation are shared. Changes to these details or inactive status remove access. Link again after verification.</p>
+<p role="status" id="linkStatus"></p><div id="linkedList"></div></div></section>`)
+const path='/rest/v1/pp_staff_v1',note=$('linkStatus'),pick=$('staffPick'),list=$('linkedList')
+async function refresh(){
+ list.replaceChildren();pick.replaceChildren(new Option('Select employee',''));note.textContent='Loading…'
+ try{
+ let rows=await request(path+'?select=uid,emp,email,full_name')
+ for(let e of data.employees.filter(active))if(e.email&&!rows.some(x=>x.emp===e.id))pick.add(new Option(e.id+' · '+e.name+' · '+e.email,e.id))
+ note.textContent=rows.length+' linked accounts'
+ for(let x of rows){
+ let row=document.createElement('p'),btn=document.createElement('button')
+ row.style.overflowWrap='anywhere';row.textContent=x.emp+' · '+x.full_name+' · '+x.email+' '
+ btn.textContent='Remove access';btn.onclick=async()=>{
+ if(!confirm('Remove profile access for '+x.email+'?'))return
+ btn.disabled=true
+ try{await request(path+'?uid=eq.'+encodeURIComponent(x.uid),null,'DELETE');await refresh()}catch{note.textContent='Removal not confirmed. Reload Employee Access.';btn.disabled=false}}
+ row.append(btn);list.append(row)}
+ }catch{note.textContent='Account list unavailable. Check your admin session.'}
+}
+nav('accounts').onclick=()=>{
+ for(let b of menu.querySelectorAll('button'))b.classList.toggle('active',b===nav('accounts'))
+ for(let s of document.querySelectorAll('main section'))s.hidden=s.id!=='accounts'
+ $('staffUid').value='';refresh()}
+$('linkStaff').onsubmit=async ev=>{
+ ev.preventDefault()
+ let e=who(pick.value),uid=$('staffUid').value.trim(),b=ev.target.querySelector('button')
+ if(!e||!active(e)||!e.email||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(uid)){note.textContent='Select a current employee and enter a valid User UID.';return}
+ if(!confirm('Verified '+e.name+' · '+e.email+' matches UID '+uid+'?'))return
+ b.disabled=true
+ try{await request(path,{uid,emp:e.id,email:e.email.trim().toLowerCase(),full_name:e.name,department:e.dept||'',designation:e.designation||''});$('staffUid').value='';await refresh()}
+ catch{note.textContent='Link not confirmed. Check UID, existing links and employee details.'}finally{b.disabled=false}}
+})()
