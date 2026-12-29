@@ -32,13 +32,14 @@ if(!res.ok)throw Error('Request failed')
 return res.status===204?null:res.json()}
 const table='/rest/v1/hrms_owner_v1'
 async function save(){
+draftVersion=-1;
 $('work').inert=true;$('sync').textContent='Saving…'
 try{let rows=await request(table+'?revision=eq.'+rev,{payload:data,revision:rev+1},'PATCH')
 if(rows.length!==1||rows[0].revision!==rev+1)throw Error()
 rev++;$('sync').textContent='Saved · '+new Date().toLocaleTimeString()}
 catch{alert('Save not confirmed. Sign in again and check the latest records before retrying.');location.reload()}
 finally{$('work').inert=false}}
-function valid(x){return x&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
+function valid(x){return x&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
 add(document.head,`<style>
 body{background:#f4f7fa;color:#132f42}header{padding:16px max(5%,calc(50% - 576px));border:0}header strong{letter-spacing:-1px}header strong:before{content:'DS';display:inline-grid;place-items:center;background:#94e7ce;color:#123849;border-radius:10px;font-size:16px;width:38px;height:38px;margin-right:12px}header small{display:none}
 body:has(#work:not([hidden])) header+.wrap{display:none}
@@ -287,7 +288,129 @@ $('apply').onclick=()=>{
  if(!confirm('Add '+staged.length+' new employees to this workspace? Existing records will be retained.'))return
  let n=staged.length;data.employees.push(...staged.map(([,e])=>setSite(e)));clearBook();save();render();$('summary').textContent=n+' employees added. Check the save status above.'}
 
+const ops=[['leaves','Leave','M4 13a8 8 0 1 1 16 0H4M12 13v6q-1 4-4 0M12 3V1'],['punch','Punch Import','M12 3a9 9 0 1 0 .01 0M12 7v6l4 2'],['salary','Payroll','M5 4h14M5 8h14M7 4c9 0 9 9 0 9l8 8']]
+for(let [k,label,path] of ops){
+ add(menu,'<button data-tab="'+k+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="'+path+'"/></svg>'+label+'</button>')
+ nav(k).onclick=()=>{for(let b of menu.querySelectorAll('button'))b.classList.toggle('active',b===nav(k))
+ for(let s of document.querySelectorAll('main section'))s.hidden=s.id!==k
+ render();window.scrollTo(0,0)}
+}
+add(document.head,'<style>.tabs{max-height:95vh;overflow:auto}.opsNote{font-size:14px;color:#526777;line-height:1.6}.opsSum{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0;color:#10695f;font-weight:650}.opsScroll{overflow:auto;max-height:440px}.opsScroll th{position:sticky;top:0}.opsScroll td{white-space:nowrap;max-width:none}.opsScroll button{margin:3px}#salary input{max-width:200px}#payBody input{width:78px}#payBody input:invalid{border:2px solid #bb352f}@media(max-width:970px){.tabs{max-height:none}}</style>')
+add($('work'),`
+<section id="leaves" hidden><small class="eyebrow">Time off</small><h1>Leave register</h1>
+<div class="panel"><form id="leaveEntry"><label>Employee<select required id="leaveEmp" name="employeeId"></select></label><label>Type<select name="kind"><option>CL</option><option>SL</option><option>EL</option><option>Unpaid</option></select></label><label>From<input required name="start" type="date"></label><label>Through<input required name="end" type="date"></label><button class="primary">Add request</button></form>
+<p class="opsNote">Owner entry · Full calendar days, including weekends, up to 90 days. Approval marks Leave only on unmarked dates. Cancel an approval here to release its dates. No automatic balance deductions.</p></div>
+<div class="panel"><div id="leaveSum" class="opsSum"></div><div class="opsScroll"><table><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Review</th></tr></thead><tbody id="leaveBody"></tbody></table></div></div></section>
+<section id="punch" hidden><small class="eyebrow">Attendance</small><h1>Biometric punch import</h1>
+<div class="panel"><button id="samplePunch" class="secondary">↓ CSV template</button><p class="opsNote">Use the daily summary exported from your machine. One line per employee per day. Keep the template headers. Enter dates as YYYY-MM-DD and times as HH:MM (24-hour IST). Only same-day shifts with both times are supported. No biometric images or identifiers beyond employee ID.</p>
+<label>CSV · 2 MB maximum · 2,000 rows<input type="file" id="punchFile" accept=".csv,text/csv"></label>
+<p id="punchMsg" role="status"></p><div class="opsScroll"><table><thead><tr><th>Employee ID</th><th>Date</th><th>In</th><th>Out</th><th>Elapsed</th><th>Result</th></tr></thead><tbody id="punchBody"></tbody></table></div><p class="opsNote">Each valid row will mark Present. Existing attendance is protected. Resolve all errors before importing.</p><button id="commitPunch" class="primary" disabled>Import punches</button> <button id="discardPunch" class="secondary">Clear</button></div></section>
+<section id="salary" hidden><small class="eyebrow">Planning only · INR</small><h1>Monthly payroll preview</h1>
+<div class="panel"><div class="toolbar"><label>Salary month<input type="month" id="payMonth" required></label><button class="secondary" id="payExport">↓ Export draft CSV</button></div>
+<p class="notice">For testing only. Active employees with a joining date in or before this month. Paid days start with Present, Holiday and Weekly Off entries plus approved CL, SL and EL. Review unmarked days and manually entered leave before using a draft.</p>
+<p class="opsNote">Gross = current monthly earnings × paid days ÷ calendar days. Full monthly deductions from Employee Master are subtracted unchanged. No automatic statutory calculations, payments or final payslips. Paid-day edits reset on month change, data update or sign-out.</p>
+<div id="paySum" class="opsSum"></div><div class="opsScroll"><table><thead><tr><th>Employee</th><th>Unmarked</th><th>Leave to review</th><th>Paid days</th><th>Monthly gross</th><th>Earned gross</th><th>Deductions</th><th>Net draft</th></tr></thead><tbody id="payBody"></tbody></table></div></div></section>`)
+$('payMonth').value=today().slice(0,7)
+const leaveList=()=>data.leaves||[],who=id=>data.employees.find(e=>e.id===id)
+const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
+const duration=r=>(Date.parse(r.end)-Date.parse(r.start))/86400000+1
+const hits=(r,a)=>r.employeeId===a.employeeId&&r.start<=a.date&&r.end>=a.date
+function review(r,status){
+ if(status==='Approved'){
+ let e=who(r.employeeId)
+ if(!e||!active(e)||e.doj>r.start||!validDate(r.start)||!validDate(r.end)||duration(r)>90||duration(r)<1)return alert('Check employee status and leave dates.')
+ if(data.attendance.some(a=>hits(r,a)))return alert('Attendance already exists in this period. Review it first.')
+ if(data.attendance.length+duration(r)>=100000)return alert('Attendance limit reached.')
+ }
+ if(!confirm('Set leave for '+r.employeeId+' to '+status+'?'))return
+ if(status==='Approved')for(let i=0;i<duration(r);i++)data.attendance.push({employeeId:r.employeeId,date:new Date(Date.parse(r.start)+86400000*i).toISOString().slice(0,10),status:'Leave',leaveId:r.id})
+ if(status==='Cancelled')data.attendance=data.attendance.filter(a=>!(a.leaveId===r.id&&hits(r,a)&&a.status==='Leave'))
+ r.status=status;save();render()}
+$('leaveEntry').onsubmit=ev=>{
+ ev.preventDefault();let r=fields(ev.target),e=who(r.employeeId)
+ if(!e||!active(e)||r.start<e.doj||duration(r)<1||duration(r)>90)return alert('Choose 1–90 days from the joining date onwards.')
+ if(leaveList().some(x=>['Pending','Approved'].includes(x.status)&&x.employeeId===r.employeeId&&r.start<=x.end&&x.start<=r.end))return alert('Leave overlaps an existing request.')
+ ;(data.leaves??=[]).push({...r,id:crypto.randomUUID(),status:'Pending'});ev.target.reset();save();render()}
+function refreshOps(){
+ let sel=$('leaveEmp'),old=sel.value;sel.replaceChildren(new Option('Select employee',''))
+ for(let e of data.employees.filter(active))sel.add(new Option(e.name+' · '+e.id,e.id))
+ if(who(old)&&active(who(old)))sel.value=old
+ $('leaveBody').replaceChildren()
+ $('leaveSum').textContent=['Pending','Approved','Declined','Cancelled'].map(k=>k+' '+leaveList().filter(r=>r.status===k).length).join('   ·   ')
+ for(let r of [...leaveList()].reverse()){
+ let row=$('leaveBody').insertRow()
+ for(let v of [r.employeeId+' · '+(who(r.employeeId)?.name||''),r.kind,r.start+' / '+r.end,duration(r),r.status])td(row,v)
+ let cell=row.insertCell()
+ for(let [title,k] of r.status==='Pending'?[['Approve','Approved'],['Decline','Declined']]:r.status==='Approved'?[['Cancel','Cancelled']]:[]){
+ let b=document.createElement('button');b.className='secondary';b.textContent=title;b.onclick=()=>review(r,k);cell.append(b)}}
+ if(!$('salary').hidden)payrollView()
+ if(punchStage.length)previewPunch()}
+function csvOut(name,rows){
+ let body=rows.map(row=>row.map(v=>{let s=String(v??'');if(typeof v==='string'&&/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}).join(',')).join('\r\n')
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+body],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const punchHeaders=['Employee ID','Date','In','Out']
+$('samplePunch').onclick=()=>csvOut('PeoplePro-Punches',[punchHeaders])
+let punchStage=[],ticket=0
+function clearPunch(msg=''){ticket++;punchStage=[];$('punchFile').value='';$('punchBody').replaceChildren();$('commitPunch').disabled=true;$('punchMsg').textContent=msg}
+$('discardPunch').onclick=()=>clearPunch()
+$('punchFile').onchange=async ev=>{
+ let file=ev.target.files[0];clearPunch();let n=ticket
+ if(!file)return
+ if(file.size>2000000)return clearPunch('File exceeds 2 MB.')
+ try{
+ let rows=(await file.text()).trim().split(/\r?\n/).filter(r=>r.trim()).map(r=>r.split(',').map(s=>s.trim().replace(/^"(.*)"$/,'$1')))
+ if(ticket!==n)return
+ if(rows.shift()?.join(',')!==punchHeaders.join(',')||!rows.length||rows.length>2000||rows.some(r=>r.length!==4))return clearPunch('Use the four template headers and 1–2,000 data rows.')
+ punchStage=rows.map(([employeeId,date,clockIn,clockOut])=>({employeeId,date,clockIn,clockOut,status:'Present'}));previewPunch()
+ }catch{clearPunch('Could not read file. Use the CSV template.')}}
+function previewPunch(){
+ let seen=new Set(data.attendance.map(a=>JSON.stringify([a.employeeId,a.date]))),bad=0
+ $('punchBody').replaceChildren()
+ for(let a of punchStage){
+ let {employeeId:id,date:d,clockIn:i,clockOut:o}=a,e=who(id),key=JSON.stringify([id,d])
+ let error=!e||!active(e)?'Unknown or inactive ID':!validDate(d)||d<e.doj||d>today()?'Check date':![i,o].every(v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v))||o<=i?'Check times':seen.has(key)?'Duplicate or existing date':''
+ seen.add(key);if(error)bad++
+ let row=$('punchBody').insertRow(),mins=v=>Number(v.slice(0,2))*60+Number(v.slice(3)),elapsed=mins(o)-mins(i)
+ for(let v of [id,d,i,o,error?'—':Math.floor(elapsed/60)+'h '+elapsed%60+'m',error||'Ready'])td(row,v)
+ if(error)row.className='danger'}
+ let full=data.attendance.length+punchStage.length>=100000
+ $('punchMsg').textContent=full?'Attendance limit reached':punchStage.length+' rows · '+bad+' errors'
+ $('commitPunch').disabled=full||!!bad||!punchStage.length}
+$('commitPunch').onclick=()=>{
+ previewPunch();if($('commitPunch').disabled||!confirm('Mark '+punchStage.length+' dates Present?'))return
+ data.attendance.push(...punchStage);clearPunch('Batch added. Check save status above.');save();render()}
+let draft=[],monthNow='',draftVersion=-1
+$('payMonth').onchange=payrollView
+function payrollView(){
+ let month=$('payMonth').value
+ if(month===monthNow&&draftVersion===rev)return
+ monthNow=month;draftVersion=rev;draft=[];$('payBody').replaceChildren();$('payExport').disabled=true
+ if(!validDate(month+'-01')){$('paySum').textContent='Select a month';return}
+ let days=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate(),last=month+'-'+days
+ let paidLeave=new Set(leaveList().filter(r=>r.status==='Approved'&&['CL','SL','EL'].includes(r.kind)).map(r=>r.id))
+ for(let e of data.employees.filter(e=>active(e)&&e.doj<=last)){
+ let log=data.attendance.filter(a=>a.employeeId===e.id&&a.date.startsWith(month+'-')&&a.date>=e.doj)
+ let eligible=days-(e.doj.startsWith(month)?Number(e.doj.slice(-2))-1:0),paid=log.filter(a=>['Present','Holiday','Weekly Off'].includes(a.status)||a.status==='Leave'&&paidLeave.has(a.leaveId)).length
+ let unmarked=eligible-log.length,manual=log.filter(a=>a.status==='Leave'&&!a.leaveId).length
+ let row=$('payBody').insertRow(),salary=k=>Math.round(Number(e[k]||0)*100),monthly=['basic','hra','other','da'].reduce((sum,k)=>sum+salary(k),0),ded=salary('deductions')
+ td(row,e.id+' · '+e.name);td(row,unmarked);td(row,manual)
+ let input=document.createElement('input');input.type='number';input.min=0;input.max=eligible;input.step=0.5;input.required=true;input.value=paid;input.setAttribute('aria-label',e.id+' paid days');row.insertCell().append(input)
+ td(row,monthly/100);let earned=row.insertCell();td(row,ded/100);let net=row.insertCell()
+ draft.push({e,monthly,ded,input,days,earned,net,unmarked,manual});input.oninput=totalDraft}
+ totalDraft()}
+function totalDraft(){
+ let total=0,invalid=false
+ for(let r of draft){
+ let earned=Math.round(r.monthly*Number(r.input.value)/r.days),net=earned-r.ded,ok=r.input.validity.valid&&Number.isFinite(net)&&net>=0&&r.monthly>0&&r.ded>=0
+ r.earned.textContent=earned/100;r.net.textContent=ok?net/100:'Review pay'
+ if(!ok)invalid=true
+ total+=net;r.row=[r.e.id,r.e.name,r.unmarked,r.manual,+r.input.value,r.monthly/100,earned/100,r.ded/100,net/100]}
+ $('paySum').textContent=draft.length+' employees · '+(invalid?'Review paid days, salary and deductions':'Net draft ₹'+(total/100).toLocaleString('en-IN'))
+ $('payExport').disabled=!draft.length||invalid}
+$('payExport').onclick=()=>{totalDraft();if(!$('payExport').disabled)csvOut('Draft-'+monthNow,[['ID','Name','Unmarked','Manual leave','Paid days','Monthly gross','Earned','Deductions','Draft net'],...draft.map(r=>r.row)])}
+
 function render(){
+refreshOps()
 companyView()
 let date=today(),staff=data.employees.filter(active),ids=new Set(staff.map(e=>e.id)),att=data.attendance.filter(a=>ids.has(a.employeeId)&&a.date===date),pending=data.tasks.filter(t=>t.status!=='Completed').sort((a,b)=>a.due.localeCompare(b.due))
 $('day').textContent=new Date(date).toLocaleDateString('en-IN',{weekday:'long',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})+' · IST'
@@ -307,7 +430,7 @@ let week=Array.from({length:7},(_,i)=>new Date(Date.parse(date)-(6-i)*86400000).
 week.forEach((d,i)=>add($('trend'),'<div title="'+d+'">'+counts[i]+'<i style="height:'+Math.max(2,100*counts[i]/Math.max(1,...counts))+'px"></i>'+new Date(d).toLocaleDateString('en-IN',{weekday:'short',timeZone:'UTC'})+'</div>'))
 let old=$('dep').value;$('dep').replaceChildren(new Option('All departments',''));for(let d of [...new Set(data.employees.map(e=>e.dept))].sort())$('dep').add(new Option(d,d))
 $('dep').value=old;directory()
-$('attEmployee').replaceChildren();staff.forEach(e=>{let o=new Option(`${e.name} (${e.id})`,e.id);$('attEmployee').add(o)});$('attRows').replaceChildren();[...data.attendance].sort((a,b)=>b.date.localeCompare(a.date)).forEach(a=>{let tr=$('attRows').insertRow();[a.date,data.employees.find(e=>e.id===a.employeeId)?.name||a.employeeId,a.status].forEach(x=>td(tr,x));btn(tr,'Delete',()=>{if(!confirm('Delete this attendance entry?'))return;data.attendance=data.attendance.filter(x=>x!==a);save();render()})});$('taskRows').replaceChildren();[...data.tasks].sort((a,b)=>a.due.localeCompare(b.due)).forEach(t=>{let tr=$('taskRows').insertRow();[t.title,t.owner,t.due,t.priority].forEach(x=>td(tr,x));let c=tr.insertCell(),sel=document.createElement('select');['Open','In Progress','Completed'].forEach(s=>sel.add(new Option(s,s)));sel.value=t.status;sel.onchange=()=>{t.status=sel.value;save();render()};c.append(sel);btn(tr,'Delete',()=>{if(!confirm("Delete this task?"))return;data.tasks=data.tasks.filter(x=>x!==t);save();render()})})}function fields(form){return Object.fromEntries(new FormData(form).entries())}$('attForm').onsubmit=e=>{e.preventDefault();let v=fields(e.target);if(!data.employees.some(x=>active(x)&&x.id===v.employeeId))return alert('Add an employee first');data.attendance=data.attendance.filter(a=>!(a.date===v.date&&a.employeeId===v.employeeId));data.attendance.push(v);save();render()};$('taskForm').onsubmit=e=>{e.preventDefault();data.tasks.push({...fields(e.target),id:crypto.randomUUID(),status:'Open'});save();e.target.reset();render()};$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hrms-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let obj=JSON.parse(await file.text());if(!valid(obj)||!obj.employees.every(e=>typeof e?.id==='string'&&typeof e.name==='string')||!obj.tasks.every(t=>typeof t?.due==='string')||!obj.attendance.every(a=>typeof a?.date==='string'))throw Error('Invalid backup structure');if(!confirm('Replace all current data with this backup?'))return;clearBook();resetUnit();closeEdit();data=obj;save();render()}catch(err){alert('Could not import: '+err.message)}e.target.value=''};render();
+$('attEmployee').replaceChildren();staff.forEach(e=>{let o=new Option(`${e.name} (${e.id})`,e.id);$('attEmployee').add(o)});$('attRows').replaceChildren();[...data.attendance].sort((a,b)=>b.date.localeCompare(a.date)).forEach(a=>{let tr=$('attRows').insertRow();[a.date,data.employees.find(e=>e.id===a.employeeId)?.name||a.employeeId,a.clockIn?a.status+' · '+a.clockIn+' – '+a.clockOut:a.status].forEach(x=>td(tr,x));btn(tr,'Delete',()=>{if(a.leaveId)return alert('Cancel the leave approval in Leave first.');if(!confirm('Delete this attendance entry?'))return;data.attendance=data.attendance.filter(x=>x!==a);save();render()})});$('taskRows').replaceChildren();[...data.tasks].sort((a,b)=>a.due.localeCompare(b.due)).forEach(t=>{let tr=$('taskRows').insertRow();[t.title,t.owner,t.due,t.priority].forEach(x=>td(tr,x));let c=tr.insertCell(),sel=document.createElement('select');['Open','In Progress','Completed'].forEach(s=>sel.add(new Option(s,s)));sel.value=t.status;sel.onchange=()=>{t.status=sel.value;save();render()};c.append(sel);btn(tr,'Delete',()=>{if(!confirm("Delete this task?"))return;data.tasks=data.tasks.filter(x=>x!==t);save();render()})})}function fields(form){return Object.fromEntries(new FormData(form).entries())}$('attForm').onsubmit=e=>{e.preventDefault();let v=fields(e.target);if(!data.employees.some(x=>active(x)&&x.id===v.employeeId))return alert('Add an employee first');let existing=data.attendance.find(a=>a.date===v.date&&a.employeeId===v.employeeId);if(existing?.leaveId)return alert('Cancel the leave approval first.');if(existing?.clockIn&&!confirm('Replace the existing punch times?'))return;data.attendance=data.attendance.filter(a=>!(a.date===v.date&&a.employeeId===v.employeeId));data.attendance.push(v);save();render()};$('taskForm').onsubmit=e=>{e.preventDefault();data.tasks.push({...fields(e.target),id:crypto.randomUUID(),status:'Open'});save();e.target.reset();render()};$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hrms-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let obj=JSON.parse(await file.text());if(!valid(obj)||!obj.employees.every(e=>typeof e?.id==='string'&&typeof e.name==='string')||!obj.tasks.every(t=>typeof t?.due==='string')||!obj.attendance.every(a=>typeof a?.date==='string'))throw Error('Invalid backup structure');if(!confirm('Replace all current data with this backup?'))return;clearBook();clearPunch();resetUnit();closeEdit();data=obj;save();render()}catch(err){alert('Could not import: '+err.message)}e.target.value=''};render();
 
 function quit(){document.body.replaceChildren();if(token)fetch(endpoint+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token},keepalive:true}).catch(()=>{});token='';location.replace('/')}
 $('out').onclick=quit
@@ -345,3 +468,4 @@ window.addEventListener('appinstalled',()=>{$('installBar').hidden=true})
 $('installP').onclick=async()=>{if(!promptInstall){$('installHelp').hidden=!$('installHelp').hidden;return}
 let event=promptInstall;promptInstall=null;await event.prompt();await event.userChoice}
 })()
+
