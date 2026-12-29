@@ -685,7 +685,7 @@ async function refresh(){
  let row=document.createElement('p'),btn=document.createElement('button')
  row.style.overflowWrap='anywhere';row.textContent=x.emp+' · '+x.full_name+' · '+x.email+' '
  btn.textContent='Remove access';btn.onclick=async()=>{
- if(!confirm('Remove profile access for '+x.email+'?'))return
+ if(!confirm('Remove access and delete shared PDFs, attendance snapshots and portal requests for '+x.email+'?'))return
  btn.disabled=true
  try{await request(path+'?uid=eq.'+encodeURIComponent(x.uid),null,'DELETE');await refresh()}catch{note.textContent='Removal not confirmed. Reload Employee Access.';btn.disabled=false}}
  row.append(btn);list.append(row)}
@@ -703,4 +703,84 @@ $('linkStaff').onsubmit=async ev=>{
  b.disabled=true
  try{await request(path,{uid,emp:e.id,email:e.email.trim().toLowerCase(),full_name:e.name,department:e.dept||'',designation:e.designation||''});$('staffUid').value='';await refresh()}
  catch{note.textContent='Link not confirmed. Check UID, existing links and employee details.'}finally{b.disabled=false}}
+})()
+;(()=>{
+const api='/rest/v1/pp_ess',box=$('accounts')
+add(box,`<div class="panel"><h2>Employee self service</h2><p>Removing a link also deletes its shared files and employee requests. Keep HR originals separately.</p>
+<button id="syncEss">Refresh requests & links</button><p id="essInfo" role="status"></p><div id="inbox"></div>
+<h3>Monthly records</h3><label>Linked employee<select id="shareWith" style="max-width:100%"></select></label>
+<label>Month<input type="month" id="shareMonth"></label>
+<p>Publish a snapshot of attendance. Publish again after corrections.</p><button id="sendAtt">Publish attendance</button>
+<p>Use the final approved PDF only. Verify the name, ID and month inside the file.</p>
+<input type="file" id="payFile" accept="application/pdf" style="max-width:100%"><button id="sendPDF">Publish payslip (1 MB max)</button>
+<div id="shared"></div></div>`)
+const sel=$('shareWith'),info=$('essInfo'),file=$('payFile'),month=$('shareMonth')
+month.value=today().slice(0,7)
+let links=[],records=[]
+function button(parent,label,fn){
+ let b=document.createElement('button');b.textContent=label;b.onclick=()=>guard(fn);parent.append(b)}
+async function guard(fn){
+ if(box.inert)return
+ box.inert=true;info.textContent='Checking…'
+ try{await fn()}catch{info.textContent='Could not confirm the change. Refresh and check before trying again.'}finally{box.inert=false}}
+function show(){
+ $('shared').replaceChildren();file.value=''
+ for(let r of records.filter(x=>x.staff===sel.value&&['Attendance','Payslip'].includes(x.kind))){
+ button($('shared'),'Withdraw '+r.kind+' · '+r.since.slice(0,7),async()=>{
+ if(confirm('Withdraw '+r.kind+' for '+r.since.slice(0,7)+'?')){
+ await request(api+'?id=eq.'+r.id,null,'DELETE');await load()}else info.textContent='Cancelled'})}}
+sel.onchange=month.onchange=show
+async function load(){
+ let old=sel.value
+ links=await request('/rest/v1/pp_staff_v1?select=uid,emp,email,full_name')
+ records=[]
+ for(let offset=0;;offset+=500){
+ let part=await request(api+'?select=id,staff,kind,since,until_day,decision&order=since.desc,id&limit=500&offset='+offset)
+ records.push(...part);if(part.length<500)break}
+ sel.replaceChildren(new Option('Select employee',''))
+ links.forEach(x=>sel.add(new Option(x.emp+' · '+x.full_name+' · '+x.email,x.uid)))
+ sel.value=old||'';show()
+ $('inbox').replaceChildren()
+ let pending=records.filter(x=>x.until_day&&x.decision==='Pending')
+ info.textContent=pending.length+' pending requests'
+ for(let x of pending){
+ let s=links.find(y=>y.uid===x.staff);if(!s)continue
+ let row=document.createElement('p')
+ row.textContent=[s.emp,s.full_name,x.kind,x.since,x.until_day].join(' · ')+' '
+ button(row,'Review in Leave',async()=>{
+ let e=who(s.emp)
+ if(!e||!active(e)||e.email?.trim().toLowerCase()!==s.email)throw Error()
+ if(!leaveList().some(r=>r.id===x.id)){
+ if(x.since<e.doj||leaveList().some(r=>r.employeeId===s.emp&&['Pending','Approved'].includes(r.status)&&r.start<=x.until_day&&x.since<=r.end)){
+ info.textContent='Overlapping leave or before joining. Decline here or resolve the conflict.';return}
+ ;(data.leaves??=[]).push({id:x.id,employeeId:s.emp,start:x.since,end:x.until_day,kind:x.kind,status:'Pending'})
+ await save();render()}
+ nav('leaves').click()})
+ if(!leaveList().some(r=>r.id===x.id))button(row,'Decline',async()=>{
+ if(confirm('Decline '+s.emp+' leave from '+x.since+'?')){
+ await request(api+'?id=eq.'+x.id+'&decision=eq.Pending',{decision:'Declined'},'PATCH');await load()}else info.textContent='Cancelled'})
+ $('inbox').append(row)}
+}
+$('syncEss').onclick=()=>guard(load)
+nav('accounts').addEventListener('click',()=>guard(load))
+async function publish(kind){
+ let s=links.find(x=>x.uid===sel.value),m=month.value,e=s&&who(s.emp)
+ if(!s||!e||!active(e)||e.email?.trim().toLowerCase()!==s.email||!/^\d{4}-\d{2}$/.test(m)){info.textContent='Choose a linked employee and month.';return}
+ let content,label
+ if(kind==='Payslip'){
+ let f=file.files[0]
+ if(!f||f.size>1000000||await f.slice(0,5).text()!=='%PDF-'){info.textContent='Select a PDF up to 1 MB.';return}
+ content=await new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(f)})
+ label=f.name
+ }else{
+ let rows=data.attendance.filter(a=>a.employeeId===e.id&&a.date.startsWith(m+'-')).map(a=>[a.date,a.status,a.clockIn||'',a.clockOut||'']).sort()
+ if(!rows.length){info.textContent='No attendance for this month.';return}
+ content=JSON.stringify(rows);label=rows.length+' attendance entries'}
+ let prior=records.find(x=>x.staff===s.uid&&x.kind===kind&&x.since===m+'-01')
+ if(!confirm((prior?'Replace ':'Publish ')+label+' for '+s.emp+' · '+s.full_name+' · '+s.email+' · '+m+'?')){info.textContent='Cancelled';return}
+ let result=prior?await request(api+'?id=eq.'+prior.id,{content},'PATCH'):await request(api,{staff:s.uid,since:m+'-01',kind,content})
+ if(result.length!==1)throw Error()
+ await load();info.textContent=kind+' published for '+s.emp+' · '+m}
+$('sendAtt').onclick=()=>guard(()=>publish('Attendance'))
+$('sendPDF').onclick=()=>guard(()=>publish('Payslip'))
 })()
