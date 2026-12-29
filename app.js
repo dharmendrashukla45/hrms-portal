@@ -685,7 +685,7 @@ async function refresh(){
  let row=document.createElement('p'),btn=document.createElement('button')
  row.style.overflowWrap='anywhere';row.textContent=x.emp+' · '+x.full_name+' · '+x.email+' '
  btn.textContent='Remove access';btn.onclick=async()=>{
- if(!confirm('Remove access and delete shared PDFs, attendance snapshots and portal requests for '+x.email+'?'))return
+ if(!confirm('Remove access and delete all shared files, updates, service history, attendance snapshots and portal requests for '+x.email+'?'))return
  btn.disabled=true
  try{await request(path+'?uid=eq.'+encodeURIComponent(x.uid),null,'DELETE');await refresh()}catch{note.textContent='Removal not confirmed. Reload Employee Access.';btn.disabled=false}}
  row.append(btn);list.append(row)}
@@ -706,7 +706,7 @@ $('linkStaff').onsubmit=async ev=>{
 })()
 ;(()=>{
 const api='/rest/v1/pp_ess',box=$('accounts')
-add(box,`<div class="panel"><h2>Employee self service</h2><p>Removing a link also deletes its shared files and employee requests. Keep HR originals separately.</p>
+add(box,`<div class="panel"><h2>Employee self service</h2><p>Removing a link or changing name, email, department, designation or active status also deletes shared files, service history and employee requests. Keep HR originals separately.</p>
 <button id="syncEss">Refresh requests & links</button><p id="essInfo" role="status"></p><div id="inbox"></div>
 <h3>Monthly records</h3><label>Linked employee<select id="shareWith" style="max-width:100%"></select></label>
 <label>Month<input type="month" id="shareMonth"></label>
@@ -783,4 +783,73 @@ async function publish(kind){
  await load();info.textContent=kind+' published for '+s.emp+' · '+m}
 $('sendAtt').onclick=()=>guard(()=>publish('Attendance'))
 $('sendPDF').onclick=()=>guard(()=>publish('Payslip'))
+})()
+;(()=>{
+const api='/rest/v1/pp_desk',panel=$('accounts')
+add(panel,`<div class="panel"><h2>Employee services</h2><p>Publish to one linked employee. Keep originals separately. Unlinking or changing linked identity fields removes portal records. Withdraw outdated entries before replacing them.</p>
+<button id="getDesk">Refresh services</button><p role="status" id="deskInfo"></p>
+<form id="postDesk"><label>Employee<select required id="targetDesk" style="max-width:100%"></select></label><label>Update<select id="postType"></select></label><label>Effective date<input type="date" required id="effective"></label><label>Details<input required maxlength="900" id="memo"></label><label hidden id="attachLabel">File up to 1 MB<input type="file" id="attachment" style="max-width:100%"></label><button class="primary">Publish to employee</button></form>
+<p>Start a shift with HH:MM in 24-hour time. Use one entry per day. Publish current balances manually after changes. Share birthday and anniversary notices with consent.</p>
+<div id="publishedDesk"></div><h3>Service inbox</h3><p>Route operational requests to two different approvers or review directly in HR. Update the relevant HR record separately after approval. Use Leave for leave cancellation.</p><div id="queueDesk"></div></div>`)
+let kind=$('postType'),f=$('attachment'),pick=$('targetDesk'),info=$('deskInfo'),links=[]
+for(let k of ['Announcement','Holiday','Weekly off','Shift','Leave balance','Comp off balance','Comp off used','Personal details','Photo','Qualification','Experience','CTC','Increment','Appointment letter','Confirmation letter','Form 16','Birthday','Work anniversary','Notice period','Clearance'])kind.add(new Option(k,k))
+$('effective').value=today()
+kind.onchange=()=>{f.value='';f.required=['Photo','Appointment letter','Confirmation letter','Form 16'].includes(kind.value);$('attachLabel').hidden=!f.required;f.accept=kind.value==='Photo'?'image/png,image/jpeg':'application/pdf'}
+kind.onchange();pick.onchange=()=>{f.value='';$('memo').value=''}
+const label=x=>x.emp+' · '+x.full_name+' · '+x.email
+async function safe(fn){
+ if(panel.inert)return
+ panel.inert=true;info.textContent='Loading…'
+ try{info.textContent=await fn()||''}catch{info.textContent='Unable to confirm. Refresh services before retrying.'}finally{panel.inert=false}}
+function button(parent,title,fn){let b=document.createElement('button');b.textContent=title;b.onclick=()=>safe(fn);parent.append(b)}
+async function load(){
+ links=await request('/rest/v1/pp_staff_v1?select=uid,emp,email,full_name')
+ let all=await request(api+'?select=id,staff,kind,day,note,stage,manager,hod,reply,trail&order=created.desc')
+ pick.replaceChildren(new Option('Choose employee',''));pick.onchange()
+ links.forEach(x=>pick.add(new Option(label(x),x.uid)))
+ $('publishedDesk').replaceChildren();$('queueDesk').replaceChildren()
+ for(let r of all){
+ let s=links.find(x=>x.uid===r.staff);if(!s)continue
+ let row=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('p')
+ title.textContent=s.emp+' · '+s.full_name+' · '+r.kind+' · '+r.day+' · '+r.stage
+ body.style.whiteSpace='pre-line';body.textContent=r.note+'\n'+r.trail+(r.reply||'')
+ row.append(title,body);row.style.padding='12px';row.style.overflowWrap='anywhere'
+ if(r.stage==='Published'){
+ $('publishedDesk').append(row)
+ button(row,'Withdraw publication',async()=>{if(confirm('Withdraw '+title.textContent+' from this employee?')){await request(api+'?id=eq.'+r.id,null,'DELETE');await load();return 'Withdrawn'}});continue}
+ $('queueDesk').append(row)
+ if(!['Submitted','Manager','HOD','HR','Final review'].includes(r.stage))continue
+ let reply=document.createElement('input');reply.maxLength=500;reply.placeholder='Reply visible to requester and assigned reviewers';reply.value=r.reply||'';row.append(reply)
+ async function move(stage,extra={}){
+ if(!confirm(title.textContent+' → '+stage+'?'))return
+ let result=await request(api+'?id=eq.'+r.id+'&stage=eq.'+encodeURIComponent(r.stage),{stage,reply:(stage==='Manager'?s.emp+' · '+s.full_name+' | ':'')+reply.value,...extra},'PATCH')
+ if(!result.length)throw Error()
+ await load();return 'Request updated'}
+ if(r.stage==='Submitted'&&['Shift change','Outdoor duty','Comp off','Punch correction','Cancel leave','Resignation'].includes(r.kind)&&links.length>=3){
+ let reviewers=['Manager','HOD'].map(role=>{
+ let select=document.createElement('select');select.style.maxWidth='100%';select.add(new Option(role,''))
+ links.filter(x=>x.uid!==s.uid).forEach(x=>select.add(new Option(label(x),x.uid)));row.append(select);return select})
+ button(row,'Route to Manager → HOD',()=>{
+ let [manager,hod]=reviewers.map(x=>x.value)
+ if(!manager||!hod||manager===hod)return 'Select two different reviewers.'
+ return move('Manager',{manager,hod})})}
+ if(r.stage==='Submitted'||(r.stage==='Manager'&&!r.manager)||(r.stage==='HOD'&&!r.hod))button(row,'HR review',()=>move('HR'))
+ if(r.stage==='HR')button(row,'Send for final review',()=>move('Final review'))
+ if(r.stage==='Final review')button(row,'Approve',()=>move('Approved'))
+ button(row,'Decline',()=>move('Declined'))}
+ return 'Employee services refreshed'}
+$('getDesk').onclick=()=>safe(load)
+nav('accounts').addEventListener('click',()=>{load().catch(()=>info.textContent='Refresh services to retry.')})
+$('postDesk').onsubmit=ev=>{
+ ev.preventDefault();safe(async()=>{
+ let s=links.find(x=>x.uid===pick.value),day=$('effective').value,note=$('memo').value.trim(),k=kind.value,filedata=null
+ if(!s||!note)return 'Select employee and add details.'
+ if(k==='Shift'&&!/^([01]\d|2[0-3]):[0-5]\d/.test(note))return 'Start shift details with HH:MM.'
+ if(f.required){
+ let a=f.files[0];if(!a||a.size>1000000)return 'File must be 1 MB or smaller.'
+ let raw=await new Promise((ok,no)=>{let reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=no;reader.readAsDataURL(a)})
+ if(k==='Photo'){if(!/^data:image\/(jpeg|png);base64,/.test(raw))return 'Use PNG or JPEG.';filedata=raw}
+ else{if(await a.slice(0,5).text()!=='%PDF-')return 'Use PDF.';filedata=raw.split(',')[1]}}
+ if(!confirm('Publish '+k+' · '+day+' · '+(f.files[0]?.name||note)+' to '+label(s)+'?'))return 'Cancelled'
+ await request(api,{staff:s.uid,kind:k,day,note,filedata,stage:'Published'});await load();return 'Published to '+s.emp})}
 })()

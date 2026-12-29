@@ -28,7 +28,7 @@ el('signin').onsubmit=async e=>{
  const dt=document.createElement('dt'),dd=document.createElement('dd')
  dt.textContent=label;dd.textContent=value||'Not assigned';el('details').append(dt,dd)}
  el('signin').hidden=true;el('profile').hidden=false;msg.textContent='Automatic sign-out after 20 minutes of inactivity.'
- startEss(p.uid)
+ startEss(p.uid);advanced(p)
  for(const type of ['pointerdown','keydown'])document.addEventListener(type,touch)
  touch();setTimeout(end,Math.max(1000,s.expires_in*1000-30000))
  }catch{
@@ -47,8 +47,8 @@ function startEss(uid){
  let rows=await request(api+'?staff=eq.'+uid+'&kind=eq.Attendance&since=eq.'+m+'-01&select=content')
  if(m!==month.value)return
  days.replaceChildren()
+ drawDays(m,rows.length?JSON.parse(rows[0].content):[])
  if(!rows.length)return line(days,'No attendance published for this month.')
- for(let [d,status,a,b] of JSON.parse(rows[0].content))line(days,d.slice(-2)+' · '+status+(a?' · '+a+' to '+b:''))
  }catch{days.textContent='Attendance unavailable. Refresh to retry.'}}
  month.onchange=attendance
  async function refresh(){
@@ -57,6 +57,7 @@ function startEss(uid){
  try{
  let rows=await request(api+'?staff=eq.'+uid+'&kind=neq.Attendance&select=id,kind,since,until_day,decision&order=since.desc')
  history.replaceChildren();slips.replaceChildren()
+ leaveCount=rows.filter(r=>r.until_day&&r.decision==="Pending").length;el("pending").textContent=leaveCount+openCount
  for(let r of rows){
  if(r.kind==='Payslip'){
  let b=document.createElement('button');b.textContent='Download PDF · '+r.since.slice(0,7)
@@ -85,4 +86,88 @@ function startEss(uid){
  msg.textContent='Submitted for HR review.';ev.target.reset();await refresh()
  }catch{msg.textContent='Submission not confirmed. Refresh and check for an existing request.'}finally{b.disabled=false}}
  refresh()
+}
+const translations={'Home':'होम','Time':'हाज़िरी','Leave':'छुट्टी','Requests':'अनुरोध','Me':'प्रोफ़ाइल','Welcome back':'स्वागत है','Present this month':'इस माह उपस्थिति','Working hours':'काम के घंटे','Leave balance':'शेष छुट्टी','Open requests':'लंबित अनुरोध','Updates':'सूचनाएँ','My attendance':'मेरी हाज़िरी','My profile':'मेरी प्रोफ़ाइल','Refresh records':'रिफ्रेश करें','Salary slips':'वेतन पर्ची','Leave & comp off':'छुट्टी और कम्प ऑफ','New request':'नया अनुरोध','Submit to HR':'HR को भेजें','Submit request':'आवेदन भेजें','Sign out':'लॉग आउट','Employee sign in':'कर्मचारी लॉगिन','Work email':'ईमेल','Password':'पासवर्ड','Sign in':'लॉग इन','Month':'महीना','Leave type':'छुट्टी का प्रकार','From':'आरंभ','Through':'अंत','Details':'विवरण','Relevant date':'तारीख','Service':'सेवा','Change password':'पासवर्ड बदलें','Requests & approvals':'अनुरोध और स्वीकृति','Shifts & holidays':'शिफ्ट और अवकाश','Pay & documents':'वेतन और दस्तावेज़','🌿 Apply leave':'🌿 छुट्टी लें','🕒 Fix punch':'🕒 पंच सुधार','📍 Outdoor duty':'📍 बाहरी ड्यूटी','📆 Comp off':'📆 कम्प ऑफ','🔁 Shift change':'🔁 शिफ्ट बदलें','💬 HR helpdesk':'💬 HR सहायता'}
+let labels=[]
+for(let node of document.querySelectorAll('button,h1,h2,label,summary,.tile,#greet'))for(let x of node.childNodes)if(x.nodeType===3&&Object.hasOwn(translations,x.textContent.trim()))labels.push([x,x.textContent.trim()])
+el('lang').onclick=()=>{let hi=document.documentElement.lang!=='hi';document.documentElement.lang=hi?'hi':'en';for(let [x,k] of labels)x.textContent=hi?translations[k]:k;el('lang').textContent=hi?'English':'हिन्दी'}
+el('theme').onclick=()=>document.body.classList.toggle('night')
+function openTab(id){
+ for(let n of document.querySelectorAll('.pane'))n.hidden=n.id!==id
+ for(let n of document.querySelectorAll('nav button'))n.classList.toggle('on',n.dataset.open===id)
+ el('notice').textContent='';window.scrollTo(0,0)}
+document.querySelectorAll('[data-open]').forEach(n=>n.onclick=()=>openTab(n.dataset.open))
+document.querySelectorAll('[data-kind]').forEach(n=>n.onclick=()=>{openTab('desk');el('service').value=n.dataset.kind})
+const deskApi='/rest/v1/pp_desk',ist=()=>new Date(Date.now()+19800000).toISOString().slice(0,10)
+let pubs=[],openCount=0,leaveCount=0
+function drawDays(m,rows){
+ const cal=el('cal');cal.replaceChildren()
+ for(let d of 'Su Mo Tu We Th Fr Sa'.split(' ')){let x=document.createElement('span');x.textContent=d;cal.append(x)}
+ let total=0,present=0,complete=0
+ for(let i=1;i<=new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate();i++){
+ let date=m+'-'+String(i).padStart(2,'0'),r=rows.find(x=>x[0]===date),cell=document.createElement('i')
+ cell.textContent=i;if(i===1)cell.style.gridColumnStart=new Date(date).getUTCDay()+1
+ cal.append(cell);if(!r)continue
+ let [d,status,a,b]=r;cell.className=status;cell.title=status
+ let txt=d.slice(-2)+' · '+status,minutes=v=>Number(v.slice(0,2))*60+Number(v.slice(3,5))
+ if(status==='Present')present++
+ if(a&&b){let span=minutes(b)-minutes(a)+(b.endsWith('+1')?1440:0);txt+=' · '+a+' to '+b
+ if(span>0){total+=span;complete++;txt+=' · '+Math.floor(span/60)+'h '+span%60+'m'}
+ let shift=pubs.find(x=>x.kind==='Shift'&&x.day===date),start=shift?.note.match(/^([01]\d|2[0-3]):[0-5]\d/)
+ if(start&&minutes(a)>minutes(start[0]))txt+=' · Late '+(minutes(a)-minutes(start[0]))+'m'}
+ let p=document.createElement('p');p.textContent=txt;el('days').append(p)}
+ if(m===ist().slice(0,7)){el('countP').textContent=rows.length?present:'–';el('hours').textContent=complete?Math.floor(total/60)+'h '+total%60+'m':'–'}}
+function advanced(p){
+ let uid=p.uid,notice=el('notice')
+ el('initial').textContent=p.full_name.slice(0,1);el('person').textContent=p.full_name;el('job').textContent=p.emp+' · '+p.department
+ el('when').value=ist();openTab('home')
+ async function act(btn,fn){
+ btn.disabled=true;notice.textContent='Please wait…'
+ try{notice.textContent=await fn()||''}catch{notice.textContent='Could not confirm. Check your details and refresh.'}finally{btn.disabled=false}}
+ function action(parent,name,fn){let b=document.createElement('button');b.textContent=name;b.onclick=()=>act(b,fn);parent.append(b)}
+ async function file(r){
+ let [row]=await request(deskApi+'?select=filedata&id=eq.'+r.id+'&staff=eq.'+uid)
+ return row.filedata}
+ async function records(){
+ let all=await request(deskApi+'?select=id,staff,kind,day,note,stage,manager,hod,reply,trail,created&order=created.desc')
+ pubs=all.filter(x=>x.stage==='Published'&&x.staff===uid)
+ let ids=['tickets','roster','news','bio','docs','balances']
+ for(let id of ids)el(id).replaceChildren()
+ el('avatar').hidden=true;el('initial').hidden=false
+ el('bal').textContent=pubs.find(x=>x.kind==='Leave balance')?.note||'–'
+ openCount=0
+ for(let r of all){
+ let mine=r.staff===uid,pub=r.stage==='Published',dest=!pub?'tickets':['Shift','Holiday','Weekly off'].includes(r.kind)?'roster':['Leave balance','Comp off balance','Comp off used'].includes(r.kind)?'balances':['Photo','Qualification','Experience','Personal details'].includes(r.kind)?'bio':['Appointment letter','Confirmation letter','Form 16','CTC','Increment'].includes(r.kind)?'docs':'news'
+ let row=document.createElement('div');row.className='entry';el(dest).append(row)
+ row.textContent=r.kind+' · '+r.day+'\n'+r.note
+ if(pub){
+ if(r.kind==='Photo'){let img=await file(r);if(/^data:image\/(jpeg|png);base64,/.test(img)){el('avatar').src=img;el('avatar').hidden=false;el('initial').hidden=true}}
+ if(['Appointment letter','Confirmation letter','Form 16'].includes(r.kind))action(row,'Download PDF',async()=>{
+ let raw=await file(r),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(raw),x=>x.charCodeAt(0))],{type:'application/pdf'}));a.download=r.kind+'-'+r.day+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)})
+ continue}
+ row.textContent+='\n#'+r.id.slice(0,8)+' · '+r.stage+'\n'+r.trail+(r.reply||'')
+ if(mine&&['Submitted','Manager','HOD','HR','Final review'].includes(r.stage))openCount++
+ let options=mine&&r.stage==='Submitted'?['Withdrawn']:r.stage==='Manager'&&r.manager===uid?['HOD','Declined']:r.stage==='HOD'&&r.hod===uid?['HR','Declined']:[]
+ for(let stage of options)action(row,stage==='Withdrawn'?'Withdraw':stage==='Declined'?'Decline':'Forward to '+stage,async()=>{
+ if(!confirm('Change request to '+stage+'?'))return
+ let result=await request(deskApi+'?id=eq.'+r.id+'&stage=eq.'+r.stage,{stage},'PATCH')
+ if(!result.length)throw Error();await records();return 'Updated'})}
+ for(let id of ids)if(!el(id).childNodes.length)el(id).textContent=id==='tickets'?'No requests yet.':'Nothing published yet.'
+ el('pending').textContent=openCount+leaveCount
+ el('month').onchange()}
+ el('ticket').onsubmit=e=>{
+ e.preventDefault();let kind=el('service').value,note=el('why').value.trim(),day=el('when').value
+ if(!note||!confirm('Send '+kind+' dated '+day+' to HR?'))return
+ act(e.target.querySelector('button'),async()=>{await request(deskApi,{staff:uid,day,note,kind});el('why').value='';await records();return 'Request submitted'})}
+ el('password').onsubmit=e=>{
+ e.preventDefault();act(e.target.querySelector('button'),async()=>{
+ try{
+ let s=await request('/auth/v1/token?grant_type=password',{email:p.email,password:el('current').value})
+ if(s.user.id!==uid)throw Error()
+ token=s.access_token;await request('/auth/v1/user',{password:el('fresh').value},'PUT')
+ alert('Password changed. Sign in again.');end()
+ }finally{e.target.reset()}})}
+ let base=el('reloadEss').onclick
+ el('reloadEss').onclick=()=>act(el('reloadEss'),async()=>{await base();await records()})
+ records().catch(()=>notice.textContent='Updates unavailable. Refresh records.')
 }
