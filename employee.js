@@ -121,6 +121,8 @@ function drawDays(m,rows){
  let [d,status,a,b]=r;cell.className=status;cell.title=status
  let txt=d.slice(-2)+' · '+status,minutes=v=>Number(v.slice(0,2))*60+Number(v.slice(3,5))
  if(status==='Present')present++
+ if(a&&!b)txt+=' · In '+a+' · Out pending'
+ if(!a&&b)txt+=' · Out '+b+' · In pending'
  if(a&&b){let span=minutes(b)-minutes(a)+(b.endsWith('+1')?1440:0);txt+=' · '+a+' to '+b
  if(span>0){total+=span;complete++;txt+=' · '+Math.floor(span/60)+'h '+span%60+'m'}
  let shift=pubs.find(x=>x.kind==='Shift'&&x.day===date),start=shift?.note.match(/^([01]\d|2[0-3]):[0-5]\d/)

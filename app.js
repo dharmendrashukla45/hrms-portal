@@ -543,9 +543,10 @@ $('payExport').onclick=()=>{totalDraft();if(!$('payExport').disabled)csvOut('Dra
 const daily=$('attForm'),empPick=$('attEmployee'),attDay=$('attDate'),attStatus=daily.elements.status
 daily.querySelector('button').insertAdjacentHTML('beforebegin',`<div id="manualTime">
 <div class="toolbar"><strong>Manual punch · IST</strong><span id="elapsed" role="status"></span></div>
+<label>Punch entry<select id="punchMode"><option value="auto">Auto · In, Out or Both</option><option value="in">In Only</option><option value="out">Out Only</option><option value="both">Both</option><option value="status">Status only · clear punches</option></select></label>
 <div class="timePair"><label>In Time<input id="inTime" type="time" step="60"></label><label>Out Time<input id="outTime" type="time" step="60"></label></div>
 <label><input id="nextDay" type="checkbox"> Out on next day (night shift)</label>
-<small>Use the shift start date. Enter both times or leave both blank for status only.</small></div>
+<small>Use the shift start date. Enter one or both times. A single punch keeps the other saved time. Hours appear when both are available.</small></div>
 <div id="attHint" role="status"></div>`)
 add(document.head,`<style>
 #manualTime,#attHint{grid-column:1/-1;color:#315668}#manualTime{background:#eef7f6;padding:15px;border-radius:12px}.timePair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:13px 0 8px}.timePair input{min-width:0;box-sizing:border-box}#elapsed{color:#096e67;font-weight:bold}#attHint{font-size:14px;overflow-wrap:anywhere}#attHint:empty{display:none}#attForm button{grid-column:1/-1}#attRows td{white-space:nowrap}#attRows td:nth-child(2){white-space:normal;min-width:110px}
@@ -560,19 +561,28 @@ function span7(a){
  return [day+minute7(a.clockIn),day+minute7(a.clockOut)+(a.clockOut.endsWith('+1')?1440:0)]}
 function length7(a){
  let z=span7(a)
- if(!z)return '—'
+ if(!z)return a.clockIn?'Out pending':a.clockOut?'In pending':'—'
  let n=z[1]-z[0];return n>0&&n<1440?Math.floor(n/60)+'h '+String(n%60).padStart(2,'0')+'m':'Check times'}
 const getAttendance=()=>data.attendance.find(a=>a.date===attDay.value&&a.employeeId===empPick.value)
+const mode12=$('punchMode')
 function manualValues(){
- let v=fields(daily)
- if(v.status==='Present'&&$('inTime').value&&$('outTime').value){v.clockIn=$('inTime').value;v.clockOut=$('outTime').value+($('nextDay').checked?'+1':'')}
+ let v=fields(daily),old=getAttendance(),m=mode12.value
+ if(v.status!=='Present'||m==='status')return v
+ let a=m==='out'?'':$('inTime').value,b=m==='in'?'':$('outTime').value
+ if(a||old?.clockIn)v.clockIn=a||old.clockIn
+ if(b||old?.clockOut)v.clockOut=b?b+($('nextDay').checked?'+1':''):old.clockOut
  return v}
 function update7(){
  $('manualTime').hidden=attStatus.value!=='Present'
+ let m=mode12.value
+ $('inTime').disabled=m==='out'||m==='status'
+ $('outTime').disabled=$('nextDay').disabled=m==='in'||m==='status'
  let v=manualValues()
- $('elapsed').textContent=v.clockIn?length7(v):''
+ $('elapsed').textContent=v.clockIn||v.clockOut?length7(v):''
 }
+mode12.onchange=update7
 function load7(){
+ mode12.value='auto'
  let a=getAttendance()
  attStatus.value=a?.status||'Present'
  $('inTime').value=a?.clockIn||'';$('outTime').value=(a?.clockOut||'').slice(0,5);$('nextDay').checked=!!a?.clockOut?.endsWith('+1')
@@ -592,15 +602,21 @@ daily.onsubmit=ev=>{
  let v=manualValues(),emp=who(v.employeeId),old=getAttendance()
  if(!emp||!active(emp))return alert('Select an active employee.')
  if(old?.leaveId)return alert('Cancel approved leave first.')
- if(v.status==='Present'&&($('inTime').value||$('outTime').value||$('nextDay').checked)){
- if(!v.clockIn)return alert('Enter both In Time and Out Time.')
+ if(v.status==='Present'&&mode12.value!=='status'){
+ let m=mode12.value
+ if((m==='in'||m==='both')&&!$('inTime').value)return alert('Enter In Time.')
+ if((m==='out'||m==='both'||(m==='auto'&&$('nextDay').checked))&&!$('outTime').value)return alert('Enter Out Time.')
+ if(m==='auto'&&!$('inTime').value&&!$('outTime').value&&(old?.clockIn||old?.clockOut))return alert('Select Status only to clear existing punches.')
+ }
+ if(v.clockIn||v.clockOut){
  if(v.date<emp.doj||v.date>today())return alert('Check shift date. It must be from joining through today.')
  if(length7(v)==='Check times')return alert('Check times. Select next day only for a shift ending after midnight and lasting less than 24 hours.')
+ if(v.clockIn&&v.clockOut){
  let [s,t]=span7(v)
- if(data.attendance.some(a=>{if(a===old||a.employeeId!==v.employeeId)return false;let z=span7(a);return z&&z[0]<t&&z[1]>s}))return alert('This shift overlaps another punch for this employee.')
+ if(data.attendance.some(a=>{if(a===old||a.employeeId!==v.employeeId)return false;let z=span7(a);return z&&z[0]<t&&z[1]>s}))return alert('This shift overlaps another punch for this employee.')}
  }
  if(!old&&data.attendance.length>=99999)return alert('Attendance limit reached.')
- if(old&&!confirm('Replace '+old.status+' '+(old.clockIn||'')+' '+(old.clockOut||'')+' for '+v.employeeId+' on '+v.date+'?'))return
+ if(old&&!confirm('Save '+v.status+' '+(v.clockIn||'')+' '+(v.clockOut||'')+' instead of '+old.status+' '+(old.clockIn||'')+' '+(old.clockOut||'')+' for '+v.employeeId+' on '+v.date+'?'))return
  if(old)data.attendance[data.attendance.indexOf(old)]=v;else data.attendance.push(v)
  save();render()}
 
