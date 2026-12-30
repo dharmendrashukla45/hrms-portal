@@ -154,6 +154,33 @@ function advanced(p){
  btn.disabled=true;notice.textContent='Please wait…'
  try{notice.textContent=await fn()||''}catch{notice.textContent='Could not confirm. Check your details and refresh.'}finally{btn.disabled=false}}
  function action(parent,name,fn){let b=document.createElement('button');b.textContent=name;b.onclick=()=>act(b,fn);parent.append(b)}
+if(p.apply_ok){
+ let panel=document.createElement('section')
+ panel.innerHTML=`<h2>Mobile punch · IST</h2><p>Optional one-time location. On send, your time, approximate coordinates (3 decimals) and accuracy are stored in an HR helpdesk request for review. No background tracking. Use Fix punch if unavailable.</p><label>Punch<select id="gpsMode"><option>IN</option><option>OUT</option><option>OUT · previous night shift</option></select></label><button id="gpsFind">Preview current location</button><p role="status" id="gpsInfo"></p><button hidden id="gpsSend">Send to HR</button>`
+ el('time').prepend(panel)
+ let candidate=null,seq=0
+ function clearGPS(){candidate=null;seq++;el('gpsSend').hidden=true;el('gpsInfo').textContent=''}
+ el('gpsMode').onchange=clearGPS
+ el('gpsFind').onclick=()=>{
+ clearGPS();let n=seq,info=el('gpsInfo')
+ if(!navigator.geolocation){info.textContent='Location unavailable. Use Fix punch.';return}
+ info.textContent='Locating…'
+ navigator.geolocation.getCurrentPosition(pos=>{
+ if(n!==seq)return
+ let {latitude,longitude,accuracy}=pos.coords,mode=el('gpsMode').selectedIndex
+ let time=new Date(Date.now()+19800000).toISOString(),day=mode===2?new Date(Date.parse(time)-86400000).toISOString().slice(0,10):time.slice(0,10)
+ let note='[GPS '+(mode?'OUT':'IN')+' '+time.slice(11,16)+(mode===2?'+1':'')+'] '+latitude.toFixed(3)+', '+longitude.toFixed(3)+' · device accuracy '+Math.ceil(accuracy)+' m'
+ candidate={day,note,ts:Date.now()};info.textContent='Shift date '+day+' · '+note;el('gpsSend').hidden=false
+ },()=>{if(n===seq)info.textContent='Could not get location. Check permission or use Fix punch.'},{enableHighAccuracy:true,maximumAge:0,timeout:15000})}
+ el('gpsSend').onclick=()=>act(el('gpsSend'),async()=>{
+ let c=candidate
+ if(!c||Date.now()-c.ts>60000){clearGPS();return 'Preview expired. Capture again.'}
+ if(!confirm('Share with HR? '+c.day+' '+c.note))return 'Cancelled'
+ clearGPS()
+ await request(deskApi,{staff:uid,kind:'HR helpdesk',day:c.day,note:c.note})
+ el('gpsInfo').textContent='Sent for HR review. Check Requests for status.'
+ await records();return 'GPS punch submitted'})}
+
  async function file(r){
  let [row]=await request(deskApi+'?select=filedata&id=eq.'+r.id+'&staff=eq.'+uid)
  return row.filedata}

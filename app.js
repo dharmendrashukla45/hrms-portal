@@ -39,7 +39,7 @@ if(rows.length!==1||rows[0].revision!==rev+1)throw Error()
 rev++;$('sync').textContent='Saved · '+new Date().toLocaleTimeString()}
 catch{alert('Save not confirmed. Sign in again and check the latest records before retrying.');location.reload()}
 finally{$('work').inert=false}}
-function valid(x){return x&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
+function valid(x){return x&&ops14.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
 add(document.head,`<style>
 body{background:#f4f7fa;color:#132f42}header{padding:16px max(5%,calc(50% - 576px));border:0}header strong{letter-spacing:-1px}header strong:before{content:'DS';display:inline-grid;place-items:center;background:#94e7ce;color:#123849;border-radius:10px;font-size:16px;width:38px;height:38px;margin-right:12px}header small{display:none}
 body:has(#work:not([hidden])) header+.wrap{display:none}
@@ -316,6 +316,7 @@ const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))
 const duration=r=>(Date.parse(r.end)-Date.parse(r.start))/86400000+1
 const hits=(r,a)=>r.employeeId===a.employeeId&&r.start<=a.date&&r.end>=a.date
 function review(r,status){
+ if(['Approved','Cancelled'].includes(status)&&validDate(r.start)&&validDate(r.end))for(let i=0;i<Math.min(90,duration(r));i++)if(ops14.guard(new Date(Date.parse(r.start)+86400000*i).toISOString()))return
  if(status==='Approved'){
  let e=who(r.employeeId)
  if(!e||!active(e)||e.doj>r.start||!validDate(r.start)||!validDate(r.end)||duration(r)>90||duration(r)<1)return alert('Check employee status and leave dates.')
@@ -379,7 +380,7 @@ function previewPunch(){
  for(let a of punchStage){
  let {employeeId:id,date:d,clockIn:i,clockOut:o}=a,e=who(id),key=JSON.stringify([id,d])
  let overnight=o.endsWith('+1'),out=overnight?o.slice(0,-2):o
- let error=!e||!active(e)?'Unknown or inactive ID':!validDate(d)||d<e.doj||d>today()?'Check date':![i,out].every(v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v))||(overnight?out>=i:out<=i)?'Check times':seen.has(key)?'Duplicate or existing date':overlap(a)?'Overlapping shift':''
+ let error=ops14.locked(d)?'Month locked':!e||!active(e)?'Unknown or inactive ID':!validDate(d)||d<e.doj||d>today()?'Check date':![i,out].every(v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v))||(overnight?out>=i:out<=i)?'Check times':seen.has(key)?'Duplicate or existing date':overlap(a)?'Overlapping shift':''
  seen.add(key);if(error)bad++
  let row=$('punchBody').insertRow(),mins=v=>Number(v.slice(0,2))*60+Number(v.slice(3)),elapsed=mins(out)-mins(i)+(overnight?1440:0)
  for(let v of [id,d,i,o,error?'—':Math.floor(elapsed/60)+'h '+elapsed%60+'m',error||'Ready'])td(row,v)
@@ -399,7 +400,8 @@ function payrollView(){
  if(!validDate(month+'-01')){$('paySum').textContent='Select a month';return}
  let days=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate(),last=month+'-'+days
  let paidLeave=new Set(leaveList().filter(r=>r.status==='Approved'&&['CL','SL','EL','PL'].includes(r.kind)).map(r=>r.id))
- for(let e of data.employees.filter(e=>active(e)&&e.doj<=last)){
+ for(let original of data.employees.filter(e=>active(e)&&e.doj<=last)){
+ let e=ops14.pay(original,month)
  let log=data.attendance.filter(a=>a.employeeId===e.id&&a.date.startsWith(month+'-')&&a.date>=e.doj)
  let eligible=days-(e.doj.startsWith(month)?Number(e.doj.slice(-2))-1:0),paid=log.filter(a=>['Present','Holiday','Weekly Off'].includes(a.status)||a.status==='Leave'&&paidLeave.has(a.leaveId)).length
  let unmarked=eligible-log.length,manual=log.filter(a=>a.status==='Leave'&&!a.leaveId).length
@@ -603,10 +605,10 @@ function showRow7(a){
  ;[a.date,emp?emp.name+' · '+emp.id:a.employeeId,a.status,a.clockIn||'—',a.clockOut?.replace('+1',' (+1 day)')||'—',length7(a)].forEach((v,i)=>{let c=td(tr,v);if(i>=2)c.dataset.label=labels7[i]})
  if(emp&&active(emp)&&!a.leaveId)btn(tr,'Edit',()=>{attDay.value=a.date;empPick.value=a.employeeId;load7();daily.scrollIntoView({block:'start'})})
  else td(tr,a.leaveId?'Leave':'—')
- btn(tr,'Delete',()=>{if(a.leaveId)return alert('Cancel the leave approval in Leave first.');if(!confirm('Delete this attendance entry?'))return;data.attendance=data.attendance.filter(x=>x!==a);save();render()})}
+ btn(tr,'Delete',()=>{if(ops14.guard(a.date))return;if(a.leaveId)return alert('Cancel the leave approval in Leave first.');if(!confirm('Delete this attendance entry?'))return;data.attendance=data.attendance.filter(x=>x!==a);save();render()})}
 daily.onsubmit=ev=>{
  ev.preventDefault()
- let v=manualValues(),emp=who(v.employeeId),old=getAttendance()
+ if(ops14.guard(attDay.value))return;let v=manualValues(),emp=who(v.employeeId),old=getAttendance()
  if(!emp||!active(emp))return alert('Select an active employee.')
  if(old?.leaveId)return alert('Cancel approved leave first.')
  if(v.status==='Present'&&mode12.value!=='status'){
@@ -628,6 +630,7 @@ daily.onsubmit=ev=>{
  save();render()}
 
 function render(){
+if(token&&document.getElementById("events14"))ops14.events()
 refreshOps()
 companyView()
 let date=today(),staff=data.employees.filter(active),ids=new Set(staff.map(e=>e.id)),att=data.attendance.filter(a=>ids.has(a.employeeId)&&a.date===date),pending=data.tasks.filter(t=>t.status!=='Completed').sort((a,b)=>a.due.localeCompare(b.due))
@@ -648,7 +651,7 @@ let week=Array.from({length:7},(_,i)=>new Date(Date.parse(date)-(6-i)*86400000).
 week.forEach((d,i)=>add($('trend'),'<div title="'+d+'">'+counts[i]+'<i style="height:'+Math.max(2,100*counts[i]/Math.max(1,...counts))+'px"></i>'+new Date(d).toLocaleDateString('en-IN',{weekday:'short',timeZone:'UTC'})+'</div>'))
 let old=$('dep').value;$('dep').replaceChildren(new Option('All departments',''));for(let d of [...new Set(data.employees.map(e=>e.dept))].sort())$('dep').add(new Option(d,d))
 $('dep').value=old;directory()
-let prevEmp=empPick.value;empPick.replaceChildren();staff.forEach(e=>{let o=new Option(`${e.name} (${e.id})`,e.id);$('attEmployee').add(o)});if(staff.some(e=>e.id===prevEmp))empPick.value=prevEmp;load7();$('attRows').replaceChildren();[...data.attendance].sort((a,b)=>b.date.localeCompare(a.date)).forEach(showRow7);$('taskRows').replaceChildren();[...data.tasks].sort((a,b)=>a.due.localeCompare(b.due)).forEach(t=>{let tr=$('taskRows').insertRow();[t.title,t.owner,t.due,t.priority].forEach(x=>td(tr,x));let c=tr.insertCell(),sel=document.createElement('select');['Open','In Progress','Completed'].forEach(s=>sel.add(new Option(s,s)));sel.value=t.status;sel.onchange=()=>{t.status=sel.value;save();render()};c.append(sel);btn(tr,'Delete',()=>{if(!confirm("Delete this task?"))return;data.tasks=data.tasks.filter(x=>x!==t);save();render()})})}function fields(form){return Object.fromEntries(new FormData(form).entries())}$('taskForm').onsubmit=e=>{e.preventDefault();data.tasks.push({...fields(e.target),id:crypto.randomUUID(),status:'Open'});save();e.target.reset();render()};$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hrms-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let obj=JSON.parse(await file.text());if(!valid(obj)||!obj.employees.every(e=>typeof e?.id==='string'&&typeof e.name==='string')||!obj.tasks.every(t=>typeof t?.due==='string')||!obj.attendance.every(a=>typeof a?.date==='string'))throw Error('Invalid backup structure');if(!confirm('Replace all current data with this backup?'))return;clearBook();clearPunch();resetUnit();closeEdit();data=obj;save();render()}catch(err){alert('Could not import: '+err.message)}e.target.value=''};render();
+let prevEmp=empPick.value;empPick.replaceChildren();staff.forEach(e=>{let o=new Option(`${e.name} (${e.id})`,e.id);$('attEmployee').add(o)});if(staff.some(e=>e.id===prevEmp))empPick.value=prevEmp;load7();$('attRows').replaceChildren();[...data.attendance].sort((a,b)=>b.date.localeCompare(a.date)).forEach(showRow7);$('taskRows').replaceChildren();[...data.tasks].sort((a,b)=>a.due.localeCompare(b.due)).forEach(t=>{let tr=$('taskRows').insertRow();[t.title,t.owner,t.due,t.priority].forEach(x=>td(tr,x));let c=tr.insertCell(),sel=document.createElement('select');['Open','In Progress','Completed'].forEach(s=>sel.add(new Option(s,s)));sel.value=t.status;sel.onchange=()=>{t.status=sel.value;save();render()};c.append(sel);btn(tr,'Delete',()=>{if(!confirm("Delete this task?"))return;data.tasks=data.tasks.filter(x=>x!==t);save();render()})})}function fields(form){return Object.fromEntries(new FormData(form).entries())}$('taskForm').onsubmit=e=>{e.preventDefault();data.tasks.push({...fields(e.target),id:crypto.randomUUID(),status:'Open'});save();e.target.reset();render()};$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hrms-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let obj=JSON.parse(await file.text());if((data.periodLog||[]).some(v=>ops14.locked(v.month)))throw Error("Unlock attendance periods first");if(!valid(obj)||!obj.employees.every(e=>typeof e?.id==='string'&&typeof e.name==='string')||!obj.tasks.every(t=>typeof t?.due==='string')||!obj.attendance.every(a=>typeof a?.date==='string'))throw Error('Invalid backup structure');if(!confirm('Replace all current data with this backup?'))return;clearBook();clearPunch();resetUnit();closeEdit();data=obj;save();render()}catch(err){alert('Could not import: '+err.message)}e.target.value=''};render();
 
 function quit(){document.body.replaceChildren();if(token)fetch(endpoint+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token},keepalive:true}).catch(()=>{});token='';location.replace('/')}
 $('out').onclick=quit
@@ -880,6 +883,19 @@ async function load(){
  $('publishedDesk').append(row)
  button(row,'Withdraw publication',async()=>{if(confirm('Withdraw '+title.textContent+' from this employee?')){await request(api+'?id=eq.'+r.id,null,'DELETE');await load();return 'Withdrawn'}});continue}
  $('queueDesk').append(row)
+ let gps=r.kind==='HR helpdesk'&&r.note.match(/^\[GPS (IN|OUT) ((?:[01]\d|2[0-3]):[0-5]\d)(\+1)?\]/)
+ if(gps){
+ let warning=document.createElement('p');warning.textContent='Employee-reported location. Verify shift, time and location before posting. Server receipt: '+new Date(r.created).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});row.append(warning)
+ if(r.stage==='Approved'&&validDate(r.day)&&!(data.gpsLog||[]).some(x=>x.id===r.id)){
+ button(row,'Review in Attendance',async()=>{
+ if(ops14.guard(r.day)||!who(s.emp)||!active(who(s.emp)))return 'Check period and employee'
+ let old=data.attendance.find(a=>a.employeeId===s.emp&&a.date===r.day)
+ let mode=gps[1]==='IN'?'in':'out'
+ if(old&&(old.status!=='Present'||old[mode==='in'?'clockIn':'clockOut']))return 'Existing record. Review manually.'
+ nav('attendance').click();empPick.value=s.emp;attDay.value=r.day;load7()
+ mode12.value=mode;$(mode==='in'?'inTime':'outTime').value=gps[2];if(mode==='out')$('nextDay').checked=!!gps[3]
+ update7();$('attHint').textContent='Approved mobile request · check all details and save manually.'
+ daily.scrollIntoView({block:'start'});return 'Punch opened for review'})}}
  if(!['Submitted','Manager','HOD','HR','Final review'].includes(r.stage))continue
  let reply=document.createElement('input');reply.maxLength=500;reply.placeholder='Reply visible to requester and assigned reviewers';reply.value=r.reply||'';row.append(reply)
  async function move(stage,extra={}){
@@ -890,10 +906,13 @@ async function load(){
  if(r.stage==='Submitted'&&['Shift change','Outdoor duty','Comp off','Punch correction','Cancel leave','Resignation'].includes(r.kind)&&links.length>=3){
  let reviewers=['Manager','HOD'].map(role=>{
  let select=document.createElement('select');select.style.maxWidth='100%';select.add(new Option(role,''))
- links.filter(x=>x.uid!==s.uid&&x.review_ok).forEach(x=>select.add(new Option(label(x),x.uid)));row.append(select);return select})
+ links.filter(x=>x.uid!==s.uid&&x.review_ok).forEach(x=>select.add(new Option(label(x),x.uid)));let target=ops14.route(s.uid)?.[role.toLowerCase()]
+ if(target&&links.some(x=>x.uid===target&&x.review_ok&&x.uid!==s.uid))select.value=target
+ row.append(select);return select})
  button(row,'Route to Manager → HOD',()=>{
  let [manager,hod]=reviewers.map(x=>x.value)
  if(!manager||!hod||manager===hod)return 'Select two different reviewers.'
+ if(!confirm('Share this request with '+reviewers.map(x=>x.selectedOptions[0].text).join(' → ')+'?'))return
  return move('Manager',{manager,hod})})}
  if(r.stage==='Submitted'||(r.stage==='Manager'&&!r.manager)||(r.stage==='HOD'&&!r.hod))button(row,'HR review',()=>move('HR'))
  if(r.stage==='HR')button(row,'Send for final review',()=>move('Final review'))
@@ -1010,7 +1029,7 @@ function info(){
 $('pGrade').onchange=info;$('pStart').onchange=$('pStaff').onchange=setup
 $('pAssign').onclick=async()=>{
  let id=$('pStaff').value,from=$('pStart').value,grade=$('pGrade').value,shift=$('pShift').value
- if(!who(id)||!validDate(from)||!at(from)||from<who(id).doj)return alert('Check effective date and employee.')
+ if(ops14.guard(from))return; if(!who(id)||!validDate(from)||!at(from)||from<who(id).doj)return alert('Check effective date and employee.')
  if(!confirm('Assign '+(grade||'no grade')+' / '+(shift||'no shift')+' to '+id+' from '+from+'?'))return
  ;(data.policyRoster??=[]).push({id,from,grade,shift});await save();lists()}
 function flags(a,v=at(a.date)){
@@ -1107,5 +1126,212 @@ $('pRecord').onclick=async()=>{
  ;(data.extraReviews??=[]).push({id,day,minutes,choice,ref,stamp:new Date().toISOString()})
  await save();$('pRef').value='';$('pWorkMin').value='';workView()}
 
-return {valid,leave,desk,flags}
+return {valid,leave,desk,flags,at,roster}
+})()
+
+;const ops14=(()=>{
+const now=()=>new Date().toISOString(), month=()=>today().slice(0,7),list=k=>data[k]||[],push=(k,x)=>(data[k]??=[]).push({...x,stamp:now()})
+function latest(k,id,m){return list(k).reduce((a,b)=>b.id===id&&b.month<=m&&(!a||a.month<=b.month)?b:a,null)}
+const locked=d=>!!list('periodLog').findLast(x=>x.month===d.slice(0,7))?.lock
+function guard(d){if(!locked(d))return false;alert(d.slice(0,7)+' is locked. Unlock in HR Operations first.');return true}
+const dateAt=(m,i)=>m+'-'+String(i).padStart(2,'0'),days=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate()
+const people=()=>data.employees.filter(active)
+const validMonth=m=>typeof m==='string'&&validDate(m+'-01')
+function valid(x){
+ for(let k of ['periodLog','runLog','increaseLog','creditLog','rateLog','routeLog','gpsLog']){
+ if(x[k]!==undefined&&(!Array.isArray(x[k])||!x[k].every(r=>r&&typeof r.stamp==='string'&&validMonth(r.month)&&(k!=='runLog'||Array.isArray(r.rows)&&r.rows.every(Array.isArray))&&(k!=='increaseLog'||Number.isFinite(r.basic)&&r.basic>0)&&(k!=='creditLog'&&k!=='rateLog'||Array.isArray(r.rates)&&r.rates.length===3&&r.rates.every(n=>Number.isFinite(n)&&n>=0)))))return false}
+ return true}
+function pay(e,m){let z=latest('increaseLog',e.id,m);return z?{...e,basic:String(z.basic)}:e}
+function stats(a){
+ let code=policy13.roster(a.employeeId,a.date)?.shift,sh=policy13.at(a.date)?.shifts.find(s=>s[0]===code)
+ let start=sh&&minute7(sh[1]),end=sh&&minute7(sh[2])+(sh[2]<sh[1]?1440:0)
+ return [code||'',sh&&a.clockIn?Math.max(0,minute7(a.clockIn)-start):0,sh&&a.clockOut?Math.max(0,end-minute7(a.clockOut)-(a.clockOut.endsWith('+1')?1440:0)):0]}
+const select=(id,rows)=>{let e=$(id),v=e.value;e.replaceChildren(...rows.map(([k,t])=>new Option(t,k)));if(rows.some(([k])=>k===v))e.value=v}
+const tableRows=(id,rows)=>{let body=$(id);body.replaceChildren();for(let r of rows){let tr=body.insertRow();for(let x of r)td(tr,x)}}
+add(menu,'<button data-tab="operations">HR Operations</button>')
+add($('work'),`<section id="operations" hidden><style>
+#operations .grid14{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;align-items:end}
+#operations :is(input,select){max-width:100%;width:100%;min-width:0;box-sizing:border-box}#operations .grid14>*{min-width:0}
+#operations summary{cursor:pointer;font-size:17px;font-weight:bold;padding:7px 0}
+#operations .panel{overflow-wrap:anywhere;min-width:0}#operations button{margin:5px 0}
+#operations .read14,#events14{background:#edf7f5;padding:14px;border-radius:12px;line-height:1.6;white-space:pre-line;margin:12px 0}
+#operations .opsScroll{max-height:360px}#operations td{white-space:nowrap}
+#matrix14 td:first-child,#matrix14 th:first-child{position:sticky;left:0;background:#f4faf9;max-width:170px;overflow:hidden;text-overflow:ellipsis;z-index:1}
+#matrix14 th:first-child{z-index:2}#matrix14 td{padding:10px;font-size:13px}
+#matrix14 [data-code="P"]{background:#dcf6ea;color:#09624f}#matrix14 [data-code="A"],#matrix14 [data-code="!"]{color:#9c362b;background:#ffede7}
+#bulk14{overflow:auto;max-height:220px}#bulk14 label{display:flex;flex-direction:row;align-items:center;gap:10px}#bulk14 input{width:18px;height:18px}
+#opsMetrics b{display:block;font-size:24px}#opsMetrics div{padding:14px;border-radius:14px;background:white;border:1px solid #dae6eb}
+#operations progress{accent-color:#087b71;width:100%}
+</style><div class="hero"><small>PEOPLEPRO / HR MIS</small><h1>Monthly operations</h1><span id="state14"></span></div>
+<div class="panel grid14"><label>Month<input type="month" id="m14"></label><label>Department<select id="dep14"></select></label><label>Employee<select id="staff14"></select></label></div>
+<div id="opsMetrics" class="grid14"></div><div class="panel"><h2>Department overview</h2><div class="opsScroll"><table><thead><tr><th>Team</th><th>Staff</th><th>Present</th><th>Absent</th><th>Leave</th><th>Days marked</th></tr></thead><tbody id="deptRows14"></tbody></table></div><button class="secondary" id="misCsv">Download MIS</button></div>
+<details class="panel" open><summary>Monthly muster & timing</summary><p>P present · A absent · L leave · H holiday · W weekly off · ! incomplete punch · ? status only · – unmarked · blank outside service</p>
+<div class="opsScroll"><table id="matrix14"><thead id="head14"></thead><tbody id="body14"></tbody></table></div>
+<p class="opsNote">Minutes are measured against assigned shift times before grace. No automatic deductions. First 150 employees shown. Exports cover all filtered staff.</p>
+<button class="secondary" id="musterCsv">Muster CSV</button> <button class="secondary" id="timingCsv">Daily timings CSV</button></details>
+<details class="panel"><summary>Attendance lock · all departments</summary><p>Portal-level control for manual punches, imports, GPS posting and leave changes. Unlock before corrections.</p><label>Reason<input id="lockReason" maxlength="150"></label><button class="primary" id="lock14"></button><div class="read14" id="locks14"></div></details>
+<details class="panel"><summary>Bulk assignment · active employees</summary><div class="grid14"><label>Effective from<input type="date" id="from14"></label><label>Grade<select id="grade14"></select></label><label>Shift<select id="shift14"></select></label></div><button class="secondary" id="all14">Select eligible</button> <button class="secondary" id="none14">Clear</button><div id="bulk14"></div><p id="count14"></p><button class="primary" id="assign14">Review assignments</button></details>
+<details class="panel"><summary>Leave credit & ledger</summary><p>Configure monthly credits per grade from the selected month. Only employees with a full month of active service and a grade on day one qualify. Review before posting. Opening balances and carry-forward are separate.</p>
+<div class="grid14"><label>Grade at month start<select id="rateGrade"></select></label>${['SL','CL','PL'].map(k=>'<label>'+k+' days / month<input type="number" min="0" max="31" step="0.5" id="rate'+k+'"></label>').join('')}</div>
+<button class="secondary" id="setRates">Save grade rates</button><p id="rateText"></p>
+<div class="opsScroll"><table><thead><tr><th>Employee</th><th>Grade</th><th>SL</th><th>CL</th><th>PL</th><th>State</th></tr></thead><tbody id="creditRows"></tbody></table></div><button id="post14" class="primary">Post filtered credits</button> <button id="ledger14" class="secondary">Year ledger CSV</button></details>
+<details class="panel"><summary>Basic salary revisions</summary><p>Choose one employee above. Applies from the first day of the selected payroll month. Employee Master retains the original baseline. Recheck statutory components after revisions.</p><div class="grid14"><label>New basic ₹<input id="basic14" type="number" min="1" max="99999999" step=".01"></label><label>Approval reference<input id="ref14" maxlength="90"></label></div><div class="read14" id="diff14"></div><button id="raise14" class="primary">Review revision</button><div id="raises14" class="read14"></div></details>
+<details class="panel"><summary>Payroll register · all departments</summary><p>Open Payroll to calculate and save a reviewed run. Each version keeps the figures at the time of approval. Recheck after corrections. No bank transfers or payslip publication.</p><button class="secondary" id="pay14">Open payroll</button><div id="runs14"></div></details>
+<details class="panel"><summary>Employee approval hierarchy</summary><p>Set a default Manager and HOD for eligible service requests. HR confirms routing per request in User Management. Existing requests and permissions stay unchanged.</p><button class="secondary" id="fetch14">Load eligible accounts</button><div class="grid14"><label>Requester<select id="requester14"></select></label><label>Manager<select id="manager14"></select></label><label>HOD<select id="hod14"></select></label></div><button class="primary" id="route14">Save route</button> <button id="reset14" class="secondary">Clear route</button><p id="routeText"></p></details></section>`)
+add($('dashboard'),'<div class="panel"><h2>Celebrations · next 30 days</h2><div id="events14"></div><button class="secondary" id="go14">Monthly HR MIS →</button></div>')
+function events(){
+ let out=[],base=today()
+ for(let i=0;i<30;i++){
+ let d=new Date(Date.parse(base)+86400000*i).toISOString().slice(0,10)
+ for(let e of people())for(let k of ['dob','doj'])if(e.doj<=d&&e[k]&&e[k]<d&&e[k].slice(5)===d.slice(5))out.push((i?d:'Today')+' · '+e.name+' · '+(k==='dob'?'Birthday':(+d.slice(0,4)-Number(e.doj.slice(0,4)))+' year work anniversary'))}
+ $('events14').textContent=out.join('\n')||'No upcoming dates in active employee records.'}
+const m=()=>$('m14').value,staff=()=>$('staff14').value
+const scope=()=>data.employees.filter(e=>(!$('dep14').value||e.dept===$('dep14').value)&&(!staff()||staff()===e.id)&&e.doj<=dateAt(m(),days(m()))&&(!e.exit||e.exit>=m()+'-01')&&(active(e)||e.exit))
+function draw(){
+ if(!validMonth(m()))$('m14').value=month()
+ let period=m(),n=days(period),rows=scope(),per=new Map(),logs=new Map(),matrix=[],timing=[],marked=0,gaps=0,late=0,early=0
+ for(let a of data.attendance)if(a.date.startsWith(period+'-'))logs.set(JSON.stringify([a.employeeId,a.date]),a)
+ let head=['Employee',...Array.from({length:n},(_,i)=>i+1),'Late min','Early min']
+ tableRows('head14',[head]);for(let c of [...$('head14').querySelectorAll('td')]){let th=document.createElement('th');th.textContent=c.textContent;c.replaceWith(th)}
+ for(let e of rows){
+ let row=[e.id+' · '+e.name],l=0,h=0
+ if(!per.has(e.dept))per.set(e.dept,[e.dept,0,0,0,0,0,0])
+ let dep=per.get(e.dept);dep[1]++
+ for(let i=1;i<=n;i++){
+ let day=dateAt(period,i),a=logs.get(JSON.stringify([e.id,day]))
+ if(day<e.doj||e.exit&&day>e.exit){row.push('');continue}
+ if(day<=today())dep[6]++
+ if(!a){row.push('–');continue}
+ if(day<=today()){marked++;dep[5]++}
+ let code=({Present:'P',Absent:'A',Leave:'L',Holiday:'H','Weekly Off':'W'})[a.status]||'?'
+ if(code==='P'){dep[2]++;if(!a.clockIn||!a.clockOut){code=a.clockIn||a.clockOut?'!':'?';gaps++}}
+ if(code==='L')dep[4]++;if(code==='A')dep[3]++
+ let [s,b,c]=stats(a);l+=b;h+=c
+ timing.push([e.id,day,a.status,s,a.clockIn||'',a.clockOut||'',length7(a),b,c,policy13.flags(a)[1].join(' / ')])
+ row.push(code)}
+ matrix.push([...row,l,h]);late+=l;early+=h}
+ tableRows('body14',matrix.slice(0,150))
+ for(let c of $('body14').querySelectorAll('td'))c.dataset.code=c.textContent
+ let mis=[...per.values()]
+ tableRows('deptRows14',mis.map(x=>x.slice(0,6)))
+ mis.forEach((x,i)=>{let bar=document.createElement('progress');bar.max=x[6]||1;bar.value=x[5];$('deptRows14').rows[i].cells[5].append(' / '+x[6]+' ',bar)})
+ $('opsMetrics').replaceChildren()
+ for(let [label,v] of [['Employees',rows.length],['Marked through today',marked],['Punch gaps',gaps],['Late / early min',late+' / '+early]]){
+ let box=document.createElement('div'),b=document.createElement('b');b.textContent=v;box.append(label,b);$('opsMetrics').append(box)}
+ $('misCsv').onclick=()=>csvOut('MIS-'+period,[['Department','Staff','Present','Absent','Leave','Marked to date','Expected to date'],...mis])
+ $('musterCsv').onclick=()=>csvOut('Muster-'+period,[head,...matrix])
+ $('timingCsv').onclick=()=>csvOut('Timing-'+period,[['ID','Date','Status','Shift','In','Out','Duration','Late min','Early min','Review'],...timing])
+ $('state14').textContent=period+' · '+(locked(period)?'Attendance locked':'Attendance open')
+ $('lock14').textContent=locked(period)?'Unlock month':'Lock month'
+ $('locks14').textContent=list('periodLog').filter(x=>x.month===period).slice(-10).reverse().map(x=>x.stamp.slice(0,16)+' UTC · '+(x.lock?'Locked':'Unlocked')+' · '+x.reason).join('\n')||'No changes'
+ let grades=policy13.at(period+'-01')?.grades||[]
+ select('rateGrade',[['','Choose grade'],...grades.map(x=>[x[0],x[0]])]);rates();credits();bulk();diff()
+ $('runs14').replaceChildren()
+ for(let r of list('runLog').filter(x=>x.month===period).reverse()){
+ let b=document.createElement('button');b.className='secondary';b.textContent='↓ '+r.stamp.slice(0,16)+' UTC · '+r.rows.length+' employees · '+r.ref
+ b.onclick=()=>csvOut('Payroll-'+period,[runHead,...r.rows]);$('runs14').append(b)}
+ if(!$('runs14').childNodes.length)$('runs14').textContent='No saved runs.'}
+function filter(){
+ select('staff14',[['','All employees'],...data.employees.filter(e=>!$('dep14').value||$('dep14').value===e.dept).map(e=>[e.id,e.id+' · '+e.name])])
+ $('basic14').value=$('ref14').value='';draw()}
+nav('operations').onclick=()=>{
+ for(let b of menu.querySelectorAll('button'))b.classList.toggle('active',b===nav('operations'))
+ for(let s of document.querySelectorAll('main section'))s.hidden=s.id!=='operations'
+ $('m14').value=month();$('from14').value=today()
+ select('dep14',[['','All departments'],...[...new Set(data.employees.map(e=>e.dept))].map(x=>[x,x])]);filter();window.scrollTo(0,0)}
+$('go14').onclick=()=>nav('operations').click()
+$('dep14').onchange=$('staff14').onchange=$('m14').onchange=filter
+$('lock14').onclick=async()=>{
+ let reason=$('lockReason').value.trim(),lock=!locked(m())
+ if(!reason)return alert('Add a reason.')
+ if(!confirm((lock?'Lock':'Unlock')+' attendance for all employees in '+m()+'?'))return
+ push('periodLog',{month:m(),lock,reason});await save();$('lockReason').value='';draw()}
+function bulk(){
+ let d=$('from14').value,v=policy13.at(d)
+ for(let [id,k] of [['grade14','grades'],['shift14','shifts']])select(id,[['','Choose'],...(v?.[k]||[]).map(x=>[x[0],x.join(' · ')])])
+ $('bulk14').replaceChildren()
+ for(let e of people().filter(e=>(!staff()||e.id===staff())&&(!$('dep14').value||e.dept===$('dep14').value)&&e.doj<=d)){
+ let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=e.id
+ let a=policy13.roster(e.id,d);l.append(i,e.id+' · '+e.name+' · '+(a?.grade||'—')+' / '+(a?.shift||'—'));$('bulk14').append(l)}
+ count()}
+function picked(){return [...$('bulk14').querySelectorAll('input:checked')].map(i=>i.value)}
+function count(){$('count14').textContent=picked().length+' selected · list follows department and employee filters, using the effective date.'}
+$('from14').onchange=bulk;$('bulk14').onchange=count
+for(let id of ['all14','none14'])$(id).onclick=()=>{for(let i of $('bulk14').querySelectorAll('input'))i.checked=id==='all14';count()}
+$('assign14').onclick=async()=>{
+ let ids=picked(),from=$('from14').value,grade=$('grade14').value,shift=$('shift14').value
+ if(!grade||!shift||!ids.length||!validDate(from))return alert('Choose a covered date, grade, shift and staff.')
+ if(guard(from)||!confirm(ids.length+' employees → '+grade+' / '+shift+' from '+from+'?\n'+ids.slice(0,20).join(', ')))return
+ for(let id of ids)push('policyRoster',{id,from,grade,shift})
+ await save();draw()}
+const kinds=['SL','CL','PL']
+function rates(){
+ let g=$('rateGrade').value,r=latest('rateLog',g,m())
+ kinds.forEach((k,i)=>$('rate'+k).value=r?.rates[i]??'')
+ $('rateText').textContent=r?'Rate effective '+r.month:'No rate selected. No credits assumed.'}
+$('rateGrade').onchange=rates
+$('setRates').onclick=async()=>{
+ let id=$('rateGrade').value,rates=kinds.map(k=>$('rate'+k).valueAsNumber)
+ if(!id||rates.some((x,i)=>!Number.isFinite(x)||!$('rate'+kinds[i]).checkValidity()))return alert('Select grade and enter all rates, including zero.')
+ if(!confirm('Set '+id+' monthly SL / CL / PL to '+rates.join(' / ')+' from '+m()+'? Posted entries stay unchanged.'))return
+ push('rateLog',{id,month:m(),rates});await save();draw()}
+function credits(){
+ let due=[],d=m()+'-01',end=dateAt(m(),days(m())),ids=new Set(),rows=[]
+ for(let e of scope()){
+ ids.add(e.id)
+ let id=e.id,g=policy13.roster(id,d)?.grade,r=g&&latest('rateLog',g,m()),old=list('creditLog').find(x=>x.id===id&&x.month===m())
+ let reason=old?'Posted':e.doj>d||e.exit&&e.exit<end?'Partial month':end>today()?'Not closed':!g?'No grade':!r?'No rate':!r.rates.some(Boolean)?'Zero':'Ready'
+ if(reason==='Ready')due.push({id,month:m(),grade:g,rates:r.rates})
+ rows.push([id,old?.grade||g||'—',...(old?.rates||r?.rates||['—','—','—']),reason])}
+ tableRows('creditRows',rows);$('post14').disabled=!due.length
+ $('post14').onclick=async()=>{
+ if(!confirm('Post credits for '+due.length+' employees for '+m()+'? This records credits only.'))return
+ for(let x of due)if(!list('creditLog').some(a=>a.id===x.id&&a.month===x.month))push('creditLog',x)
+ await save();draw()}
+ $('ledger14').onclick=()=>{let year=m().slice(0,4),out=[['Employee','Period','Type','Credited','Approved use','Movement (excludes opening)']]
+ for(let id of ids)for(let [i,k] of kinds.entries()){
+ let earned=list('creditLog').filter(r=>r.id===id&&r.month.startsWith(year)&&r.month<=m()).reduce((a,b)=>a+b.rates[i],0)
+ let used=leaveList().filter(r=>r.employeeId===id&&r.status==='Approved'&&r.kind===k&&r.end>=year+'-01-01'&&r.start<=end).reduce((a,r)=>a+duration({start:r.start<year+'-01-01'?year+'-01-01':r.start,end:r.end>end?end:r.end}),0)
+ out.push([id,m(),k,earned,used,earned-used])}csvOut('Leave-YTD-'+m(),out)}}
+function diff(){
+ let e=who(staff()),a=e&&Number(pay(e,m()).basic||0),b=$('basic14').valueAsNumber
+ $('diff14').textContent=e?'Current ₹'+a+(b>0?' → ₹'+b+' · change ₹'+(b-a).toFixed(2)+(a?' ('+((b/a-1)*100).toFixed(2)+'%)':''):''):'Choose one employee'
+ $('raises14').textContent=list('increaseLog').filter(r=>r.id===staff()).map(x=>x.month+' · ₹'+x.basic+' · '+x.ref).join('\n')}
+$('basic14').oninput=diff
+$('raise14').onclick=async()=>{
+ let id=staff(),e=who(id),basic=$('basic14').valueAsNumber,ref=$('ref14').value.trim()
+ if(!e||!active(e)||e.doj.slice(0,7)>m()||!ref||!basic||!$('basic14').checkValidity()||basic<=Number(pay(e,m()).basic||0))return alert('Check active employee, month, increase and approval reference.')
+ if(guard(m())||!confirm(id+' · '+$('diff14').textContent+' from '+m()+'?'))return
+ push('increaseLog',{id,month:m(),basic,ref});await save();$('basic14').value=$('ref14').value='';draw()}
+$('pay14').onclick=()=>{$('payMonth').value=m();nav('salary').click()}
+const runHead=['ID','Employee','Paid days','Gross INR','PF','ESIC','Other deductions','Net INR','Review']
+add($('salary'),'<div class="panel"><h2>Reviewed payroll run</h2><p>Check paid days, missing punches and deductions before archiving. No automatic disbursement.</p><label>Review reference<input id="runRef" maxlength="100"></label><button class="primary" id="run14">Save payroll register</button><p id="runText"></p></div>')
+$('run14').onclick=async()=>{
+ let ref=$('runRef').value.trim()
+ if(!ref||!validMonth(monthNow)||monthNow!==$('payMonth').value||draftVersion!==rev)return alert('Refresh payroll and enter a reference.')
+ totalDraft()
+ if($('payExport').disabled||draft.some(r=>!r.cfg))return alert('Review PF / ESIC and pay for each employee first.')
+ if(!locked(monthNow))return alert('Lock attendance in HR Operations first.')
+ let rows=draft.map(r=>[r.e.id,r.e.name,+r.input.value,r.gross/100,r.pf/100,r.esi/100,r.otherDed/100,r.takeHome/100,ref])
+ let gaps=draft.reduce((a,r)=>a+r.unmarked+r.manual,0)
+ if(!confirm(monthNow+' · '+$('paySum').textContent+' · '+gaps+' unmarked / manual leave days. Save reviewed snapshot?'))return
+ push('runLog',{month:monthNow,rows,ref});await save();$('runText').textContent='Register stored in HR Operations.';$('runRef').value=''}
+let accounts=[]
+const route=uid=>list('routeLog').findLast(r=>r.uid===uid)
+$('fetch14').onclick=async()=>{
+ try{accounts=await request('/rest/v1/pp_staff_v1?select=uid,emp,full_name,review_ok&enabled=eq.true')
+ select('requester14',[['','Select requester'],...accounts.map(x=>[x.uid,x.emp+' · '+x.full_name])]);routes()}
+ catch{$('routeText').textContent='Account list unavailable. Refresh and retry.'}}
+function routes(){
+ let uid=$('requester14').value,r=route(uid)
+ for(let k of ['manager','hod']){
+ select(k+'14',[['','Choose'],...accounts.filter(x=>x.uid!==uid&&x.review_ok).map(x=>[x.uid,x.emp+' · '+x.full_name])]);$(k+'14').value=r?.[k]||''}
+ $('routeText').textContent=r?.manager?'Saved route · verify both reviewers are still enabled.':'No default route.'}
+$('requester14').onchange=routes
+for(let reset of [true,false])$(reset?'reset14':'route14').onclick=async()=>{
+ let uid=$('requester14').value,manager=reset?'':$('manager14').value,hod=reset?'':$('hod14').value
+ if(!uid||!reset&&(!manager||!hod||new Set([uid,manager,hod]).size<3))return alert('Choose distinct accounts.')
+ if(!confirm('Save default for '+$('requester14').selectedOptions[0].text+' · '+(reset?'Clear':$('manager14').selectedOptions[0].text+' → '+$('hod14').selectedOptions[0].text)+'?'))return
+ push('routeLog',{month:month(),uid,manager,hod});await save();routes()}
+return {guard,locked,valid,events,pay,route}
 })()
