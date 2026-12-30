@@ -107,7 +107,24 @@ function openTab(id){
  for(let n of document.querySelectorAll('nav button'))n.classList.toggle('on',n.dataset.open===id)
  el('notice').textContent='';window.scrollTo(0,0)}
 document.querySelectorAll('[data-open]').forEach(n=>n.onclick=()=>openTab(n.dataset.open))
-document.querySelectorAll('[data-kind]').forEach(n=>n.onclick=()=>{openTab('desk');el('service').value=n.dataset.kind})
+document.querySelectorAll('[data-kind]').forEach(n=>n.onclick=()=>{openTab('desk');el('service').value=n.dataset.kind;swap13()})
+el('service').add(new Option('Gate pass','Gate pass'))
+el('service').add(new Option('Extra work · payment review','Extra work'))
+el('when').parentElement.insertAdjacentHTML('afterend',`<div id="punch13">
+<label>Punch mode<select id="mode13"><option>IN</option><option>OUT</option><option>Both</option></select></label>
+<label>IN time<input type="time" id="in13"></label><label>OUT time<input type="time" id="out13"></label>
+<label>OUT day<select id="day13"><option>Same day</option><option>Next day</option></select></label></div>
+<div id="gate13"><label>Pass type<select id="pass13"><option>Late coming</option><option>Early going</option><option>Returnable break</option></select></label><label>From<input type="time" id="from13"></label><label>Until<input type="time" id="to13"></label><p id="minutes13"></p><small>Sent through Outdoor duty. Follow your signed pass procedure.</small></div><p id="hint13"></p>`)
+function swap13(){
+ let k=el('service').value,m=el('mode13').value
+ el('gate13').hidden=k!=='Gate pass';el('punch13').hidden=k!=='Punch correction'
+ for(let id of ['in13','out13','day13'])el(id).parentElement.hidden=id==='in13'?m==='OUT':m==='IN'
+ el('minutes13').textContent=passMinutes()>0?passMinutes()+' minutes':'Select a same-day interval.'
+ el('hint13').textContent=k==='Extra work'?'Payment review via HR helpdesk. Do not also claim comp off.':k==='Comp off'?'Leave credit request only. Do not submit a duplicate payment claim.':''}
+const passMinutes=()=> (el('to13').valueAsNumber-el('from13').valueAsNumber)/60000
+for(let id of ['mode13','service','from13','to13'])el(id).onchange=swap13
+swap13()
+
 const deskApi='/rest/v1/pp_desk',ist=()=>new Date(Date.now()+19800000).toISOString().slice(0,10)
 let pubs=[],openCount=0,leaveCount=0
 function drawDays(m,rows){
@@ -169,8 +186,19 @@ function advanced(p){
  el('month').onchange()}
  el('ticket').onsubmit=e=>{
  e.preventDefault();let kind=el('service').value,note=el('why').value.trim(),day=el('when').value
- if(!note||!confirm('Send '+kind+' dated '+day+' to HR?'))return
- act(e.target.querySelector('button'),async()=>{await request(deskApi,{staff:uid,day,note,kind});el('why').value='';await records();return 'Request submitted'})}
+ if(!note)return alert('Enter a reason.')
+ let service=kind
+ if(kind==='Gate pass'){
+ let min=passMinutes();if(!(min>0))return alert('Enter valid start and finish times.')
+ note='[Gate pass | '+el('pass13').value+' | '+el('from13').value+' - '+el('to13').value+' | '+min+' min] '+note;kind='Outdoor duty'
+ }else if(kind==='Punch correction'){
+ let m=el('mode13').value,a=m==='OUT'?'':el('in13').value,b=m==='IN'?'':el('out13').value,next=b&&el('day13').selectedIndex===1
+ if(day>ist()||m!=='OUT'&&!a||m!=='IN'&&!b||a&&b&&(a===b||(b<a)!==!!next))return alert('Check date, punch times and overnight option.')
+ note='['+m+' '+[a,b+(next?' +1':'')].filter(Boolean).join(' to ')+'] '+note
+ }else if(kind==='Extra work'){kind='HR helpdesk';note='[Extra work payment review] '+note}
+ if(note.length>900)return alert('Please shorten your reason.')
+ if(!confirm('Send '+service+' dated '+day+' to HR?'))return
+ act(e.target.querySelector('button'),async()=>{await request(deskApi,{staff:uid,day,note,kind});el('why').value='';for(let k of ['in13','out13','from13','to13'])el(k).value='';swap13();await records();return 'Request submitted'})}
  el('password').onsubmit=e=>{
  e.preventDefault();act(e.target.querySelector('button'),async()=>{
  try{
