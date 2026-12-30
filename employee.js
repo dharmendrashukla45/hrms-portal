@@ -21,14 +21,23 @@ el('signin').onsubmit=async e=>{
  try{
  const s=await request('/auth/v1/token?grant_type=password',{email:el('mail').value.trim(),password:el('pw').value})
  token=s.access_token
- const rows=await request('/rest/v1/pp_staff_v1?select=uid,emp,email,full_name,department,designation&uid=eq.'+encodeURIComponent(s.user.id))
+ const rows=await request('/rest/v1/pp_staff_v1?select=uid,emp,email,full_name,department,designation,pay_ok,apply_ok,review_ok&uid=eq.'+encodeURIComponent(s.user.id))
  const p=rows[0]
  if(rows.length!==1||p.uid!==s.user.id||p.email!==s.user.email.toLowerCase())throw Error()
  for(const [label,value] of Object.entries({'Name':p.full_name,'Employee ID':p.emp,'Work email':p.email,Department:p.department,Designation:p.designation})){
  const dt=document.createElement('dt'),dd=document.createElement('dd')
  dt.textContent=label;dd.textContent=value||'Not assigned';el('details').append(dt,dd)}
  el('signin').hidden=true;el('profile').hidden=false;msg.textContent='Automatic sign-out after 20 minutes of inactivity.'
+ if(!p.apply_ok){
+ for(let item of document.querySelectorAll('[data-kind],#ticket,#apply'))item.hidden=true
+ for(let id of ['ticket','apply'])el(id).before('Requests are disabled by HR.')
+ }
+ if(!p.pay_ok)el('slips').hidden=true
  startEss(p.uid);advanced(p)
+ setInterval(async()=>{try{
+ let [v]=await request('/rest/v1/pp_staff_v1?select=pay_ok,apply_ok,review_ok&uid=eq.'+encodeURIComponent(p.uid))
+ if(!v||['pay_ok','apply_ok','review_ok'].some(k=>p[k]!==v[k]))end()
+ }catch{end()}},60000)
  for(const type of ['pointerdown','keydown'])document.addEventListener(type,touch)
  touch();setTimeout(end,Math.max(1000,s.expires_in*1000-30000))
  }catch{
@@ -70,6 +79,7 @@ function startEss(uid){
  }catch{msg.textContent='PDF unavailable. Refresh records.'}finally{b.disabled=false}}
  slips.append(b)
  }else line(history,[r.kind,r.since+' to '+r.until_day,r.decision].join(' · '))}
+ if(slips.hidden)slips.previousElementSibling.hidden=true
  if(!slips.childNodes.length)line(slips,'No payslips published.')
  if(!history.childNodes.length)line(history,'No requests yet.')
  }catch{slips.textContent=history.textContent='Records unavailable. Refresh to retry.'}}

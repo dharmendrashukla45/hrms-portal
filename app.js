@@ -668,45 +668,82 @@ let event=promptInstall;promptInstall=null;await event.prompt();await event.user
 ;(()=>{
 document.querySelector('#login h1').textContent='Admin sign in'
 add($('login'),'<p><a style="color:#096e67;font-weight:650" href="/employee.html">Employee sign in →</a></p>')
-add(menu,'<button data-tab="accounts">Employee Access</button>')
-add($('work'),`<section id="accounts" hidden><div class="panel"><h2>Employee Access</h2>
-<p>Verify the work email in Employee Master and copy the matching User UID from <a href="https://supabase.com/dashboard/project/dlfeyfmfjrvbggagmylz/auth/users" target="_blank" rel="noopener noreferrer">Supabase Users</a>. Use a separate account for each person.</p>
-<form id="linkStaff"><label>Active employee<select required id="staffPick" style="max-width:100%"></select></label><label>User UID<input required id="staffUid" autocomplete="off" placeholder="Paste verified user UUID"></label><button class="primary">Link account</button></form>
-<p>Only name, ID, work email, department and designation are shared. Changes to these details or inactive status remove access. Link again after verification.</p>
-<p role="status" id="linkStatus"></p><div id="linkedList"></div></div></section>`)
+add(menu,'<button data-tab="accounts">User Management</button>')
+add($('work'),`<section id="accounts" hidden><style>
+#accounts .rights{display:grid;gap:9px;margin:14px 0}#accounts .rights label{display:flex;align-items:center;gap:10px;flex-direction:row;color:inherit}#accounts .rights input{width:19px;height:19px;accent-color:#096e67;margin:0}
+#accounts #linkStaff{display:grid;grid-template-columns:1fr;max-width:600px}#accounts #linkStaff>*{min-width:0;width:100%}
+#linkedList details{border:1px solid #dbe4ed;border-radius:12px;margin:10px 0;padding:14px;overflow-wrap:anywhere}#linkedList summary{cursor:pointer;font-weight:650}#linkedList button{margin:4px}#linkStatus{color:#096e67;font-weight:600}
+</style><div class="panel"><small>OWNER CONTROLS</small><h2>User Management</h2><p>Employee accounts only. Your admin login stays separate.</p>
+<details id="newLogin"><summary style="cursor:pointer;color:#08685f;font-weight:700">＋ Create user</summary>
+<form id="linkStaff" autocomplete="off"><label>Active employee<select required id="staffPick"></select></label>
+<p id="loginMail">Add a unique work email in Employee Master first.</p>
+<label>Initial password<input id="firstPass" type="password" autocomplete="new-password" minlength="12" maxlength="128" required placeholder="At least 12 characters"></label>
+<label>Confirm password<input id="secondPass" type="password" required autocomplete="new-password"></label>
+<div class="rights" id="firstRights"></div><p>Profile and attendance are included. Verify the address yourself. No email is sent. Share the initial password privately and ask the employee to change it under Me. It does not expire automatically.</p>
+<button class="primary">Create user</button></form></details>
+<h3>Manage access</h3><input id="filterUsers" type="search" placeholder="Search by ID, name or email" aria-label="Search users">
+<p id="linkStatus" role="status"></p><div id="linkedList"></div><p>Suspending access preserves records. Identity or employment changes can suspend access automatically. Restore only after checking the Employee Master details.</p></div></section>`)
 const path='/rest/v1/pp_staff_v1',note=$('linkStatus'),pick=$('staffPick'),list=$('linkedList')
-async function refresh(){
- list.replaceChildren();pick.replaceChildren(new Option('Select employee',''));note.textContent='Loading…'
+const keys={apply_ok:'Leave & service requests',pay_ok:'Payslips, CTC, increments & employment PDFs',review_ok:'Review assigned requests as Manager or HOD'}
+function rights(root,defaults){
+ root.replaceChildren();let inputs={}
+ for(let [key,title] of Object.entries(keys)){let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=!!defaults[key];inputs[key]=i;l.append(i,title);root.append(l)}
+ return ()=>Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.checked]))}
+let initial=rights($('firstRights'),{apply_ok:true})
+function clearPass(){$('firstPass').value='';$('secondPass').value=''}
+$('newLogin').ontoggle=()=>{if(!$('newLogin').open)clearPass()}
+pick.onchange=()=>{clearPass();$('loginMail').textContent=pick.value?'Login email · '+who(pick.value).email:'Choose an employee.'}
+function filter(){for(let row of list.children)row.hidden=!row.querySelector('summary').textContent.toLowerCase().includes($('filterUsers').value.trim().toLowerCase())}
+$('filterUsers').oninput=filter
+async function refresh(message=''){
+ list.replaceChildren();pick.replaceChildren(new Option('Select employee',''));pick.onchange();note.textContent='Loading…'
  try{
- let rows=await request(path+'?select=uid,emp,email,full_name')
- for(let e of data.employees.filter(active))if(e.email&&!rows.some(x=>x.emp===e.id))pick.add(new Option(e.id+' · '+e.name+' · '+e.email,e.id))
- note.textContent=rows.length+' linked accounts'
+ let rows=await request(path+'?select=uid,emp,email,full_name,enabled,pay_ok,apply_ok,review_ok&order=emp')
+ for(let e of data.employees.filter(active))if(e.email?.trim()&&!rows.some(x=>x.emp===e.id))pick.add(new Option(e.id+' · '+e.name+' · '+e.email,e.id))
+ note.textContent=message||rows.filter(x=>x.enabled).length+' active · '+rows.filter(x=>!x.enabled).length+' suspended'
  for(let x of rows){
- let row=document.createElement('p'),btn=document.createElement('button')
- row.style.overflowWrap='anywhere';row.textContent=x.emp+' · '+x.full_name+' · '+x.email+' '
- btn.textContent='Remove access';btn.onclick=async()=>{
- if(!confirm('Remove access and delete all shared files, updates, service history, attendance snapshots and portal requests for '+x.email+'?'))return
- btn.disabled=true
- try{await request(path+'?uid=eq.'+encodeURIComponent(x.uid),null,'DELETE');await refresh()}catch{note.textContent='Removal not confirmed. Reload Employee Access.';btn.disabled=false}}
- row.append(btn);list.append(row)}
- }catch{note.textContent='Account list unavailable. Check your admin session.'}
-}
+ let row=document.createElement('details'),title=document.createElement('summary'),box=document.createElement('div'),saveBtn=document.createElement('button'),toggle=document.createElement('button'),feedback=document.createElement('p')
+ title.textContent=[x.enabled?'Active':'Suspended',x.emp,x.full_name,x.email].join(' · ')
+ box.className='rights';let read=rights(box,x)
+ saveBtn.textContent='Save permissions';saveBtn.className='primary';toggle.textContent=x.enabled?'Suspend access':'Restore access'
+ async function change(values,action){
+ if(!confirm(action+' for '+x.emp+' · '+x.email+'?'))return
+ saveBtn.disabled=toggle.disabled=true
+ try{
+ let res=await request(path+'?uid=eq.'+x.uid+'&enabled=eq.'+x.enabled,values,'PATCH')
+ if(res.length!==1)throw Error()
+ await refresh('Updated '+x.emp);$('syncEss').click();$('getDesk').click()
+ }catch{feedback.textContent='Not confirmed. Refresh and verify the active employee and original details.';saveBtn.disabled=toggle.disabled=false}}
+ saveBtn.onclick=()=>change(read(),'Save selected permissions')
+ toggle.onclick=()=>change({enabled:!x.enabled},toggle.textContent)
+ row.append(title,box,saveBtn,toggle,feedback);list.append(row)}
+ filter()
+ }catch{note.textContent='Account list unavailable. Sign in again.'}}
 nav('accounts').onclick=()=>{
  for(let b of menu.querySelectorAll('button'))b.classList.toggle('active',b===nav('accounts'))
  for(let s of document.querySelectorAll('main section'))s.hidden=s.id!=='accounts'
- $('staffUid').value='';refresh()}
+ clearPass();refresh()}
 $('linkStaff').onsubmit=async ev=>{
  ev.preventDefault()
- let e=who(pick.value),uid=$('staffUid').value.trim(),b=ev.target.querySelector('button')
- if(!e||!active(e)||!e.email||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(uid)){note.textContent='Select a current employee and enter a valid User UID.';return}
- if(!confirm('Verified '+e.name+' · '+e.email+' matches UID '+uid+'?'))return
- b.disabled=true
- try{await request(path,{uid,emp:e.id,email:e.email.trim().toLowerCase(),full_name:e.name,department:e.dept||'',designation:e.designation||''});$('staffUid').value='';await refresh()}
- catch{note.textContent='Link not confirmed. Check UID, existing links and employee details.'}finally{b.disabled=false}}
+ let e=who(pick.value),password=$('firstPass').value,b=ev.target.querySelector('button')
+ if(!e||!active(e)||!e.email)return
+ if(password!==$('secondPass').value){note.textContent='Passwords do not match.';return}
+ let email=e.email.trim().toLowerCase()
+ if(!confirm('Create employee login for '+e.id+' · '+e.name+' · '+email+'?'))return
+ b.disabled=true;note.textContent='Creating login…'
+ try{
+ let r=await request('/functions/v1/peoplepro-create',{emp:e.id,email,password,...initial()})
+ if(r.code==='created'){
+ $('newLogin').open=false;initial=rights($('firstRights'),{apply_ok:true})
+ $('filterUsers').value='';await refresh('Login created · '+email);$('syncEss').click();$('getDesk').click()
+ }else note.textContent=({denied:'Sign in with your admin authenticator again.',invalid:'Check employee details and unique email.',linked:'Employee already linked.',exists_or_invalid:'Email already registered or password rejected. No existing password changed.',unlinked:'Login created but linking failed. Do not create again. Contact the site administrator.'})[r.code]||'Refresh and check before retrying.'
+ }catch{note.textContent='Creation not confirmed. Refresh User Management before retrying.'}
+ finally{clearPass();b.disabled=false}}
+
 })()
 ;(()=>{
 const api='/rest/v1/pp_ess',box=$('accounts')
-add(box,`<div class="panel"><h2>Employee self service</h2><p>Removing a link or changing name, email, department, designation or active status also deletes shared files, service history and employee requests. Keep HR originals separately.</p>
+add(box,`<div class="panel"><h2>Employee self service</h2><p>Suspending access keeps previous records. Keep HR originals separately.</p>
 <button id="syncEss">Refresh requests & links</button><p id="essInfo" role="status"></p><div id="inbox"></div>
 <h3>Monthly records</h3><label>Linked employee<select id="shareWith" style="max-width:100%"></select></label>
 <label>Month<input type="month" id="shareMonth"></label>
@@ -732,7 +769,7 @@ function show(){
 sel.onchange=month.onchange=show
 async function load(){
  let old=sel.value
- links=await request('/rest/v1/pp_staff_v1?select=uid,emp,email,full_name')
+ links=await request('/rest/v1/pp_staff_v1?select=uid,emp,email,full_name,review_ok&enabled=eq.true')
  records=[]
  for(let offset=0;;offset+=500){
  let part=await request(api+'?select=id,staff,kind,since,until_day,decision&order=since.desc,id&limit=500&offset='+offset)
@@ -786,7 +823,7 @@ $('sendPDF').onclick=()=>guard(()=>publish('Payslip'))
 })()
 ;(()=>{
 const api='/rest/v1/pp_desk',panel=$('accounts')
-add(panel,`<div class="panel"><h2>Employee services</h2><p>Publish to one linked employee. Keep originals separately. Unlinking or changing linked identity fields removes portal records. Withdraw outdated entries before replacing them.</p>
+add(panel,`<div class="panel"><h2>Employee services</h2><p>Publish to one linked employee. Keep originals separately. Suspended accounts retain records. Withdraw outdated entries before replacing them.</p>
 <button id="getDesk">Refresh services</button><p role="status" id="deskInfo"></p>
 <form id="postDesk"><label>Employee<select required id="targetDesk" style="max-width:100%"></select></label><label>Update<select id="postType"></select></label><label>Effective date<input type="date" required id="effective"></label><label>Details<input required maxlength="900" id="memo"></label><label hidden id="attachLabel">File up to 1 MB<input type="file" id="attachment" style="max-width:100%"></label><button class="primary">Publish to employee</button></form>
 <p>Start a shift with HH:MM in 24-hour time. Use one entry per day. Publish current balances manually after changes. Share birthday and anniversary notices with consent.</p>
@@ -803,7 +840,7 @@ async function safe(fn){
  try{info.textContent=await fn()||''}catch{info.textContent='Unable to confirm. Refresh services before retrying.'}finally{panel.inert=false}}
 function button(parent,title,fn){let b=document.createElement('button');b.textContent=title;b.onclick=()=>safe(fn);parent.append(b)}
 async function load(){
- links=await request('/rest/v1/pp_staff_v1?select=uid,emp,email,full_name')
+ links=await request('/rest/v1/pp_staff_v1?select=uid,emp,email,full_name,review_ok&enabled=eq.true')
  let all=await request(api+'?select=id,staff,kind,day,note,stage,manager,hod,reply,trail&order=created.desc')
  pick.replaceChildren(new Option('Choose employee',''));pick.onchange()
  links.forEach(x=>pick.add(new Option(label(x),x.uid)))
@@ -828,7 +865,7 @@ async function load(){
  if(r.stage==='Submitted'&&['Shift change','Outdoor duty','Comp off','Punch correction','Cancel leave','Resignation'].includes(r.kind)&&links.length>=3){
  let reviewers=['Manager','HOD'].map(role=>{
  let select=document.createElement('select');select.style.maxWidth='100%';select.add(new Option(role,''))
- links.filter(x=>x.uid!==s.uid).forEach(x=>select.add(new Option(label(x),x.uid)));row.append(select);return select})
+ links.filter(x=>x.uid!==s.uid&&x.review_ok).forEach(x=>select.add(new Option(label(x),x.uid)));row.append(select);return select})
  button(row,'Route to Manager → HOD',()=>{
  let [manager,hod]=reviewers.map(x=>x.value)
  if(!manager||!hod||manager===hod)return 'Select two different reviewers.'
@@ -838,7 +875,7 @@ async function load(){
  if(r.stage==='Final review')button(row,'Approve',()=>move('Approved'))
  button(row,'Decline',()=>move('Declined'))}
  return 'Employee services refreshed'}
-$('getDesk').onclick=()=>safe(load)
+$('getDesk').onclick=()=>{if(panel.inert)load().catch(()=>info.textContent='Refresh services to retry.');else safe(load)}
 nav('accounts').addEventListener('click',()=>{load().catch(()=>info.textContent='Refresh services to retry.')})
 $('postDesk').onsubmit=ev=>{
  ev.preventDefault();safe(async()=>{
