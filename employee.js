@@ -19,12 +19,15 @@ el('signin').onsubmit=async e=>{
  const button=e.target.querySelector('button'),msg=el('msg')
  button.disabled=true;msg.textContent='Signing in…'
  try{
- const s=await request('/auth/v1/token?grant_type=password',{email:el('mail').value.trim(),password:el('pw').value})
+ const code=el('mail').value.trim().toUpperCase()
+ if(!code||code.includes('@'))throw Error()
+ const s=await request('/functions/v1/peoplepro-login',{code,password:el('pw').value})
+ if(!s.access_token||!s.user?.id)throw Error()
  token=s.access_token
  const rows=await request('/rest/v1/pp_staff_v1?select=uid,emp,email,full_name,department,designation,pay_ok,apply_ok,review_ok&uid=eq.'+encodeURIComponent(s.user.id))
  const p=rows[0]
- if(rows.length!==1||p.uid!==s.user.id||p.email!==s.user.email.toLowerCase())throw Error()
- for(const [label,value] of Object.entries({'Name':p.full_name,'Employee ID':p.emp,'Work email':p.email,Department:p.department,Designation:p.designation})){
+ if(rows.length!==1||p.emp.trim().toUpperCase()!==code||p.uid!==s.user.id||p.email!==s.user.email.toLowerCase())throw Error()
+ for(const [label,value] of Object.entries({'Name':p.full_name,'Employee ID':p.emp,...(p.email.endsWith('@peoplepro.invalid')?{}:{'Work email':p.email}),Department:p.department,Designation:p.designation})){
  const dt=document.createElement('dt'),dd=document.createElement('dd')
  dt.textContent=label;dd.textContent=value||'Not assigned';el('details').append(dt,dd)}
  el('signin').hidden=true;el('profile').hidden=false;msg.textContent='Automatic sign-out after 20 minutes of inactivity.'
@@ -97,7 +100,7 @@ function startEss(uid){
  }catch{msg.textContent='Submission not confirmed. Refresh and check for an existing request.'}finally{b.disabled=false}}
  refresh()
 }
-const translations={'Home':'होम','Time':'हाज़िरी','Leave':'छुट्टी','Requests':'अनुरोध','Me':'प्रोफ़ाइल','Welcome back':'स्वागत है','Present this month':'इस माह उपस्थिति','Working hours':'काम के घंटे','Leave balance':'शेष छुट्टी','Open requests':'लंबित अनुरोध','Updates':'सूचनाएँ','My attendance':'मेरी हाज़िरी','My profile':'मेरी प्रोफ़ाइल','Refresh records':'रिफ्रेश करें','Salary slips':'वेतन पर्ची','Leave & comp off':'छुट्टी और कम्प ऑफ','New request':'नया अनुरोध','Submit to HR':'HR को भेजें','Submit request':'आवेदन भेजें','Sign out':'लॉग आउट','Employee sign in':'कर्मचारी लॉगिन','Work email':'ईमेल','Password':'पासवर्ड','Sign in':'लॉग इन','Month':'महीना','Leave type':'छुट्टी का प्रकार','From':'आरंभ','Through':'अंत','Details':'विवरण','Relevant date':'तारीख','Service':'सेवा','Change password':'पासवर्ड बदलें','Requests & approvals':'अनुरोध और स्वीकृति','Shifts & holidays':'शिफ्ट और अवकाश','Pay & documents':'वेतन और दस्तावेज़','🌿 Apply leave':'🌿 छुट्टी लें','🕒 Fix punch':'🕒 पंच सुधार','📍 Outdoor duty':'📍 बाहरी ड्यूटी','📆 Comp off':'📆 कम्प ऑफ','🔁 Shift change':'🔁 शिफ्ट बदलें','💬 HR helpdesk':'💬 HR सहायता'}
+const translations={'Home':'होम','Time':'हाज़िरी','Leave':'छुट्टी','Requests':'अनुरोध','Me':'प्रोफ़ाइल','Welcome back':'स्वागत है','Present this month':'इस माह उपस्थिति','Working hours':'काम के घंटे','Leave balance':'शेष छुट्टी','Open requests':'लंबित अनुरोध','Updates':'सूचनाएँ','My attendance':'मेरी हाज़िरी','My profile':'मेरी प्रोफ़ाइल','Refresh records':'रिफ्रेश करें','Salary slips':'वेतन पर्ची','Leave & comp off':'छुट्टी और कम्प ऑफ','New request':'नया अनुरोध','Submit to HR':'HR को भेजें','Submit request':'आवेदन भेजें','Sign out':'लॉग आउट','Employee sign in':'कर्मचारी लॉगिन','Employee code':'कर्मचारी कोड','Work email':'ईमेल','Password':'पासवर्ड','Sign in':'लॉग इन','Month':'महीना','Leave type':'छुट्टी का प्रकार','From':'आरंभ','Through':'अंत','Details':'विवरण','Relevant date':'तारीख','Service':'सेवा','Change password':'पासवर्ड बदलें','Requests & approvals':'अनुरोध और स्वीकृति','Shifts & holidays':'शिफ्ट और अवकाश','Pay & documents':'वेतन और दस्तावेज़','🌿 Apply leave':'🌿 छुट्टी लें','🕒 Fix punch':'🕒 पंच सुधार','📍 Outdoor duty':'📍 बाहरी ड्यूटी','📆 Comp off':'📆 कम्प ऑफ','🔁 Shift change':'🔁 शिफ्ट बदलें','💬 HR helpdesk':'💬 HR सहायता'}
 let labels=[]
 for(let node of document.querySelectorAll('button,h1,h2,label,summary,.tile,#greet'))for(let x of node.childNodes)if(x.nodeType===3&&Object.hasOwn(translations,x.textContent.trim()))labels.push([x,x.textContent.trim()])
 el('lang').onclick=()=>{let hi=document.documentElement.lang!=='hi';document.documentElement.lang=hi?'hi':'en';for(let [x,k] of labels)x.textContent=hi?translations[k]:k;el('lang').textContent=hi?'English':'हिन्दी'}

@@ -39,7 +39,7 @@ if(rows.length!==1||rows[0].revision!==rev+1)throw Error()
 rev++;$('sync').textContent='Saved · '+new Date().toLocaleTimeString()}
 catch{alert('Save not confirmed. Sign in again and check the latest records before retrying.');location.reload()}
 finally{$('work').inert=false}}
-function valid(x){return x&&ops14.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
+function valid(x){return x&&code15.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
 add(document.head,`<style>
 body{background:#f4f7fa;color:#132f42}header{padding:16px max(5%,calc(50% - 576px));border:0}header strong{letter-spacing:-1px}header strong:before{content:'DS';display:inline-grid;place-items:center;background:#94e7ce;color:#123849;border-radius:10px;font-size:16px;width:38px;height:38px;margin-right:12px}header small{display:none}
 body:has(#work:not([hidden])) header+.wrap{display:none}
@@ -316,7 +316,7 @@ const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))
 const duration=r=>(Date.parse(r.end)-Date.parse(r.start))/86400000+1
 const hits=(r,a)=>r.employeeId===a.employeeId&&r.start<=a.date&&r.end>=a.date
 function review(r,status){
- if(['Approved','Cancelled'].includes(status)&&validDate(r.start)&&validDate(r.end))for(let i=0;i<Math.min(90,duration(r));i++)if(ops14.guard(new Date(Date.parse(r.start)+86400000*i).toISOString()))return
+ if(['Approved','Cancelled'].includes(status)&&validDate(r.start)&&validDate(r.end))for(let i=0;i<Math.min(90,duration(r));i++)if(code15.guard(new Date(Date.parse(r.start)+86400000*i).toISOString()))return
  if(status==='Approved'){
  let e=who(r.employeeId)
  if(!e||!active(e)||e.doj>r.start||!validDate(r.start)||!validDate(r.end)||duration(r)>90||duration(r)<1)return alert('Check employee status and leave dates.')
@@ -380,7 +380,7 @@ function previewPunch(){
  for(let a of punchStage){
  let {employeeId:id,date:d,clockIn:i,clockOut:o}=a,e=who(id),key=JSON.stringify([id,d])
  let overnight=o.endsWith('+1'),out=overnight?o.slice(0,-2):o
- let error=ops14.locked(d)?'Month locked':!e||!active(e)?'Unknown or inactive ID':!validDate(d)||d<e.doj||d>today()?'Check date':![i,out].every(v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v))||(overnight?out>=i:out<=i)?'Check times':seen.has(key)?'Duplicate or existing date':overlap(a)?'Overlapping shift':''
+ let error=code15.locked(d)?'Month locked':!e||!active(e)?'Unknown or inactive ID':!validDate(d)||d<e.doj||d>today()?'Check date':![i,out].every(v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v))||(overnight?out>=i:out<=i)?'Check times':seen.has(key)?'Duplicate or existing date':overlap(a)?'Overlapping shift':''
  seen.add(key);if(error)bad++
  let row=$('punchBody').insertRow(),mins=v=>Number(v.slice(0,2))*60+Number(v.slice(3)),elapsed=mins(out)-mins(i)+(overnight?1440:0)
  for(let v of [id,d,i,o,error?'—':Math.floor(elapsed/60)+'h '+elapsed%60+'m',error||'Ready'])td(row,v)
@@ -401,7 +401,7 @@ function payrollView(){
  let days=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate(),last=month+'-'+days
  let paidLeave=new Set(leaveList().filter(r=>r.status==='Approved'&&['CL','SL','EL','PL'].includes(r.kind)).map(r=>r.id))
  for(let original of data.employees.filter(e=>active(e)&&e.doj<=last)){
- let e=ops14.pay(original,month)
+ let e=code15.pay(original,month)
  let log=data.attendance.filter(a=>a.employeeId===e.id&&a.date.startsWith(month+'-')&&a.date>=e.doj)
  let eligible=days-(e.doj.startsWith(month)?Number(e.doj.slice(-2))-1:0),paid=log.filter(a=>['Present','Holiday','Weekly Off'].includes(a.status)||a.status==='Leave'&&paidLeave.has(a.leaveId)).length
  let unmarked=eligible-log.length,manual=log.filter(a=>a.status==='Leave'&&!a.leaveId).length
@@ -605,10 +605,10 @@ function showRow7(a){
  ;[a.date,emp?emp.name+' · '+emp.id:a.employeeId,a.status,a.clockIn||'—',a.clockOut?.replace('+1',' (+1 day)')||'—',length7(a)].forEach((v,i)=>{let c=td(tr,v);if(i>=2)c.dataset.label=labels7[i]})
  if(emp&&active(emp)&&!a.leaveId)btn(tr,'Edit',()=>{attDay.value=a.date;empPick.value=a.employeeId;load7();daily.scrollIntoView({block:'start'})})
  else td(tr,a.leaveId?'Leave':'—')
- btn(tr,'Delete',()=>{if(ops14.guard(a.date))return;if(a.leaveId)return alert('Cancel the leave approval in Leave first.');if(!confirm('Delete this attendance entry?'))return;data.attendance=data.attendance.filter(x=>x!==a);save();render()})}
+ btn(tr,'Delete',()=>{if(code15.guard(a.date))return;if(a.leaveId)return alert('Cancel the leave approval in Leave first.');if(!confirm('Delete this attendance entry?'))return;data.attendance=data.attendance.filter(x=>x!==a);save();render()})}
 daily.onsubmit=ev=>{
  ev.preventDefault()
- if(ops14.guard(attDay.value))return;let v=manualValues(),emp=who(v.employeeId),old=getAttendance()
+ if(code15.guard(attDay.value))return;let v=manualValues(),emp=who(v.employeeId),old=getAttendance()
  if(!emp||!active(emp))return alert('Select an active employee.')
  if(old?.leaveId)return alert('Cancel approved leave first.')
  if(v.status==='Present'&&mode12.value!=='status'){
@@ -630,7 +630,7 @@ daily.onsubmit=ev=>{
  save();render()}
 
 function render(){
-if(token&&document.getElementById("events14"))ops14.events()
+if(token&&document.getElementById("events14"))code15.events()
 refreshOps()
 companyView()
 let date=today(),staff=data.employees.filter(active),ids=new Set(staff.map(e=>e.id)),att=data.attendance.filter(a=>ids.has(a.employeeId)&&a.date===date),pending=data.tasks.filter(t=>t.status!=='Completed').sort((a,b)=>a.due.localeCompare(b.due))
@@ -651,7 +651,7 @@ let week=Array.from({length:7},(_,i)=>new Date(Date.parse(date)-(6-i)*86400000).
 week.forEach((d,i)=>add($('trend'),'<div title="'+d+'">'+counts[i]+'<i style="height:'+Math.max(2,100*counts[i]/Math.max(1,...counts))+'px"></i>'+new Date(d).toLocaleDateString('en-IN',{weekday:'short',timeZone:'UTC'})+'</div>'))
 let old=$('dep').value;$('dep').replaceChildren(new Option('All departments',''));for(let d of [...new Set(data.employees.map(e=>e.dept))].sort())$('dep').add(new Option(d,d))
 $('dep').value=old;directory()
-let prevEmp=empPick.value;empPick.replaceChildren();staff.forEach(e=>{let o=new Option(`${e.name} (${e.id})`,e.id);$('attEmployee').add(o)});if(staff.some(e=>e.id===prevEmp))empPick.value=prevEmp;load7();$('attRows').replaceChildren();[...data.attendance].sort((a,b)=>b.date.localeCompare(a.date)).forEach(showRow7);$('taskRows').replaceChildren();[...data.tasks].sort((a,b)=>a.due.localeCompare(b.due)).forEach(t=>{let tr=$('taskRows').insertRow();[t.title,t.owner,t.due,t.priority].forEach(x=>td(tr,x));let c=tr.insertCell(),sel=document.createElement('select');['Open','In Progress','Completed'].forEach(s=>sel.add(new Option(s,s)));sel.value=t.status;sel.onchange=()=>{t.status=sel.value;save();render()};c.append(sel);btn(tr,'Delete',()=>{if(!confirm("Delete this task?"))return;data.tasks=data.tasks.filter(x=>x!==t);save();render()})})}function fields(form){return Object.fromEntries(new FormData(form).entries())}$('taskForm').onsubmit=e=>{e.preventDefault();data.tasks.push({...fields(e.target),id:crypto.randomUUID(),status:'Open'});save();e.target.reset();render()};$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hrms-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let obj=JSON.parse(await file.text());if((data.periodLog||[]).some(v=>ops14.locked(v.month)))throw Error("Unlock attendance periods first");if(!valid(obj)||!obj.employees.every(e=>typeof e?.id==='string'&&typeof e.name==='string')||!obj.tasks.every(t=>typeof t?.due==='string')||!obj.attendance.every(a=>typeof a?.date==='string'))throw Error('Invalid backup structure');if(!confirm('Replace all current data with this backup?'))return;clearBook();clearPunch();resetUnit();closeEdit();data=obj;save();render()}catch(err){alert('Could not import: '+err.message)}e.target.value=''};render();
+let prevEmp=empPick.value;empPick.replaceChildren();staff.forEach(e=>{let o=new Option(`${e.name} (${e.id})`,e.id);$('attEmployee').add(o)});if(staff.some(e=>e.id===prevEmp))empPick.value=prevEmp;load7();$('attRows').replaceChildren();[...data.attendance].sort((a,b)=>b.date.localeCompare(a.date)).forEach(showRow7);$('taskRows').replaceChildren();[...data.tasks].sort((a,b)=>a.due.localeCompare(b.due)).forEach(t=>{let tr=$('taskRows').insertRow();[t.title,t.owner,t.due,t.priority].forEach(x=>td(tr,x));let c=tr.insertCell(),sel=document.createElement('select');['Open','In Progress','Completed'].forEach(s=>sel.add(new Option(s,s)));sel.value=t.status;sel.onchange=()=>{t.status=sel.value;save();render()};c.append(sel);btn(tr,'Delete',()=>{if(!confirm("Delete this task?"))return;data.tasks=data.tasks.filter(x=>x!==t);save();render()})})}function fields(form){return Object.fromEntries(new FormData(form).entries())}$('taskForm').onsubmit=e=>{e.preventDefault();data.tasks.push({...fields(e.target),id:crypto.randomUUID(),status:'Open'});save();e.target.reset();render()};$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hrms-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let obj=JSON.parse(await file.text());if((data.periodLog||[]).some(v=>code15.locked(v.month)))throw Error("Unlock attendance periods first");if(!valid(obj)||!obj.employees.every(e=>typeof e?.id==='string'&&typeof e.name==='string')||!obj.tasks.every(t=>typeof t?.due==='string')||!obj.attendance.every(a=>typeof a?.date==='string'))throw Error('Invalid backup structure');if(!confirm('Replace all current data with this backup?'))return;clearBook();clearPunch();resetUnit();closeEdit();data=obj;save();render()}catch(err){alert('Could not import: '+err.message)}e.target.value=''};render();
 
 function quit(){document.body.replaceChildren();if(token)fetch(endpoint+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token},keepalive:true}).catch(()=>{});token='';location.replace('/')}
 $('out').onclick=quit
@@ -702,12 +702,12 @@ add($('work'),`<section id="accounts" hidden><style>
 </style><div class="panel"><small>OWNER CONTROLS</small><h2>User Management</h2><p>Employee accounts only. Your admin login stays separate.</p>
 <details id="newLogin"><summary style="cursor:pointer;color:#08685f;font-weight:700">＋ Create user</summary>
 <form id="linkStaff" autocomplete="off"><label>Active employee<select required id="staffPick"></select></label>
-<p id="loginMail">Add a unique work email in Employee Master first.</p>
+<p id="loginMail">Select an employee to use their code as the login ID.</p>
 <label>Initial password<input id="firstPass" type="password" autocomplete="new-password" minlength="12" maxlength="128" required placeholder="At least 12 characters"></label>
 <label>Confirm password<input id="secondPass" type="password" required autocomplete="new-password"></label>
-<div class="rights" id="firstRights"></div><p>Profile and attendance are included. Verify the address yourself. No email is sent. Share the initial password privately and ask the employee to change it under Me. It does not expire automatically.</p>
+<div class="rights" id="firstRights"></div><p>Profile and attendance are included. Verify the employee code. No email is required. Share the initial password privately and ask the employee to change it under Me. It does not expire automatically.</p>
 <button class="primary">Create user</button></form></details>
-<h3>Manage access</h3><input id="filterUsers" type="search" placeholder="Search by ID, name or email" aria-label="Search users">
+<h3>Manage access</h3><input id="filterUsers" type="search" placeholder="Search by employee code or name" aria-label="Search users">
 <p id="linkStatus" role="status"></p><div id="linkedList"></div><p>Suspending access preserves records. Identity or employment changes can suspend access automatically. Restore only after checking the Employee Master details.</p></div></section>`)
 const path='/rest/v1/pp_staff_v1',note=$('linkStatus'),pick=$('staffPick'),list=$('linkedList')
 const keys={apply_ok:'Leave & service requests',pay_ok:'Payslips, CTC, increments & employment PDFs',review_ok:'Review assigned requests as Manager or HOD'}
@@ -718,22 +718,22 @@ function rights(root,defaults){
 let initial=rights($('firstRights'),{apply_ok:true})
 function clearPass(){$('firstPass').value='';$('secondPass').value=''}
 $('newLogin').ontoggle=()=>{if(!$('newLogin').open)clearPass()}
-pick.onchange=()=>{clearPass();$('loginMail').textContent=pick.value?'Login email · '+who(pick.value).email:'Choose an employee.'}
+pick.onchange=()=>{clearPass();$('loginMail').textContent=pick.value?'Login ID · '+pick.value:'Choose an employee.'}
 function filter(){for(let row of list.children)row.hidden=!row.querySelector('summary').textContent.toLowerCase().includes($('filterUsers').value.trim().toLowerCase())}
 $('filterUsers').oninput=filter
 async function refresh(message=''){
  list.replaceChildren();pick.replaceChildren(new Option('Select employee',''));pick.onchange();note.textContent='Loading…'
  try{
  let rows=await request(path+'?select=uid,emp,email,full_name,enabled,pay_ok,apply_ok,review_ok&order=emp')
- for(let e of data.employees.filter(active))if(e.email?.trim()&&!rows.some(x=>x.emp===e.id))pick.add(new Option(e.id+' · '+e.name+' · '+e.email,e.id))
+ for(let e of data.employees.filter(active))if(!rows.some(x=>x.emp.toUpperCase()===e.id.toUpperCase()))pick.add(new Option(e.id+' · '+e.name,e.id))
  note.textContent=message||rows.filter(x=>x.enabled).length+' active · '+rows.filter(x=>!x.enabled).length+' suspended'
  for(let x of rows){
  let row=document.createElement('details'),title=document.createElement('summary'),box=document.createElement('div'),saveBtn=document.createElement('button'),toggle=document.createElement('button'),feedback=document.createElement('p')
- title.textContent=[x.enabled?'Active':'Suspended',x.emp,x.full_name,x.email].join(' · ')
+ title.textContent=[x.enabled?'Active':'Suspended',x.emp,x.full_name].join(' · ')
  box.className='rights';let read=rights(box,x)
  saveBtn.textContent='Save permissions';saveBtn.className='primary';toggle.textContent=x.enabled?'Suspend access':'Restore access'
  async function change(values,action){
- if(!confirm(action+' for '+x.emp+' · '+x.email+'?'))return
+ if(!confirm(action+' for '+x.emp+' · '+x.full_name+'?'))return
  saveBtn.disabled=toggle.disabled=true
  try{
  let res=await request(path+'?uid=eq.'+x.uid+'&enabled=eq.'+x.enabled,values,'PATCH')
@@ -752,17 +752,17 @@ nav('accounts').onclick=()=>{
 $('linkStaff').onsubmit=async ev=>{
  ev.preventDefault()
  let e=who(pick.value),password=$('firstPass').value,b=ev.target.querySelector('button')
- if(!e||!active(e)||!e.email)return
+ if(!e||!active(e))return
  if(password!==$('secondPass').value){note.textContent='Passwords do not match.';return}
- let email=e.email.trim().toLowerCase()
- if(!confirm('Create employee login for '+e.id+' · '+e.name+' · '+email+'?'))return
+
+ if(!confirm('Create employee login for '+e.id+' · '+e.name+'?'))return
  b.disabled=true;note.textContent='Creating login…'
  try{
- let r=await request('/functions/v1/peoplepro-create',{emp:e.id,email,password,...initial()})
+ let r=await request('/functions/v1/peoplepro-create',{emp:e.id,password,...initial()})
  if(r.code==='created'){
  $('newLogin').open=false;initial=rights($('firstRights'),{apply_ok:true})
- $('filterUsers').value='';await refresh('Login created · '+email);$('syncEss').click();$('getDesk').click()
- }else note.textContent=({denied:'Sign in with your admin authenticator again.',invalid:'Check employee details and unique email.',linked:'Employee already linked.',exists_or_invalid:'Email already registered or password rejected. No existing password changed.',unlinked:'Login created but linking failed. Do not create again. Contact the site administrator.'})[r.code]||'Refresh and check before retrying.'
+ $('filterUsers').value='';await refresh('Login created · '+e.id);$('syncEss').click();$('getDesk').click()
+ }else note.textContent=({denied:'Sign in with your admin authenticator again.',invalid:'Check employee details and unique code.',linked:'Employee already linked.',exists_or_invalid:'Account already registered or password rejected. No existing password changed.',unlinked:'Login created but linking failed. Do not create again. Contact the site administrator.'})[r.code]||'Refresh and check before retrying.'
  }catch{note.textContent='Creation not confirmed. Refresh User Management before retrying.'}
  finally{clearPass();b.disabled=false}}
 
@@ -801,7 +801,7 @@ async function load(){
  let part=await request(api+'?select=id,staff,kind,since,until_day,decision&order=since.desc,id&limit=500&offset='+offset)
  records.push(...part);if(part.length<500)break}
  sel.replaceChildren(new Option('Select employee',''))
- links.forEach(x=>sel.add(new Option(x.emp+' · '+x.full_name+' · '+x.email,x.uid)))
+ links.forEach(x=>sel.add(new Option(x.emp+' · '+x.full_name,x.uid)))
  sel.value=old||'';show()
  $('inbox').replaceChildren()
  let pending=records.filter(x=>x.until_day&&x.decision==='Pending')
@@ -812,7 +812,7 @@ async function load(){
  row.textContent=[s.emp,s.full_name,x.kind,x.since,x.until_day].join(' · ')+' '
  button(row,'Review in Leave',async()=>{
  let e=who(s.emp)
- if(!e||!active(e)||e.email?.trim().toLowerCase()!==s.email)throw Error()
+ if(!e||!active(e)||((e.email||'').trim().toLowerCase()!==s.email && !(!e.email?.trim()&&s.email.endsWith('@peoplepro.invalid'))))throw Error()
  if(!leaveList().some(r=>r.id===x.id)){
  if(x.since<e.doj||leaveList().some(r=>r.employeeId===s.emp&&['Pending','Approved'].includes(r.status)&&r.start<=x.until_day&&x.since<=r.end)){
  info.textContent='Overlapping leave or before joining. Decline here or resolve the conflict.';return}
@@ -828,7 +828,7 @@ $('syncEss').onclick=()=>guard(load)
 nav('accounts').addEventListener('click',()=>guard(load))
 async function publish(kind){
  let s=links.find(x=>x.uid===sel.value),m=month.value,e=s&&who(s.emp)
- if(!s||!e||!active(e)||e.email?.trim().toLowerCase()!==s.email||!/^\d{4}-\d{2}$/.test(m)){info.textContent='Choose a linked employee and month.';return}
+ if(!s||!e||!active(e)||((e.email||'').trim().toLowerCase()!==s.email && !(!e.email?.trim()&&s.email.endsWith('@peoplepro.invalid')))||!/^\d{4}-\d{2}$/.test(m)){info.textContent='Choose a linked employee and month.';return}
  let content,label
  if(kind==='Payslip'){
  let f=file.files[0]
@@ -840,7 +840,7 @@ async function publish(kind){
  if(!rows.length){info.textContent='No attendance for this month.';return}
  content=JSON.stringify(rows);label=rows.length+' attendance entries'}
  let prior=records.find(x=>x.staff===s.uid&&x.kind===kind&&x.since===m+'-01')
- if(!confirm((prior?'Replace ':'Publish ')+label+' for '+s.emp+' · '+s.full_name+' · '+s.email+' · '+m+'?')){info.textContent='Cancelled';return}
+ if(!confirm((prior?'Replace ':'Publish ')+label+' for '+s.emp+' · '+s.full_name+' · '+m+'?')){info.textContent='Cancelled';return}
  let result=prior?await request(api+'?id=eq.'+prior.id,{content},'PATCH'):await request(api,{staff:s.uid,since:m+'-01',kind,content})
  if(result.length!==1)throw Error()
  await load();info.textContent=kind+' published for '+s.emp+' · '+m}
@@ -859,7 +859,7 @@ for(let k of ['Announcement','Holiday','Weekly off','Shift','Leave balance','Com
 $('effective').value=today()
 kind.onchange=()=>{f.value='';f.required=['Photo','Appointment letter','Confirmation letter','Form 16'].includes(kind.value);$('attachLabel').hidden=!f.required;f.accept=kind.value==='Photo'?'image/png,image/jpeg':'application/pdf'}
 kind.onchange();pick.onchange=()=>{f.value='';$('memo').value=''}
-const label=x=>x.emp+' · '+x.full_name+' · '+x.email
+const label=x=>x.emp+' · '+x.full_name
 async function safe(fn){
  if(panel.inert)return
  panel.inert=true;info.textContent='Loading…'
@@ -888,7 +888,7 @@ async function load(){
  let warning=document.createElement('p');warning.textContent='Employee-reported location. Verify shift, time and location before posting. Server receipt: '+new Date(r.created).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});row.append(warning)
  if(r.stage==='Approved'&&validDate(r.day)&&!(data.gpsLog||[]).some(x=>x.id===r.id)){
  button(row,'Review in Attendance',async()=>{
- if(ops14.guard(r.day)||!who(s.emp)||!active(who(s.emp)))return 'Check period and employee'
+ if(code15.guard(r.day)||!who(s.emp)||!active(who(s.emp)))return 'Check period and employee'
  let old=data.attendance.find(a=>a.employeeId===s.emp&&a.date===r.day)
  let mode=gps[1]==='IN'?'in':'out'
  if(old&&(old.status!=='Present'||old[mode==='in'?'clockIn':'clockOut']))return 'Existing record. Review manually.'
@@ -906,7 +906,7 @@ async function load(){
  if(r.stage==='Submitted'&&['Shift change','Outdoor duty','Comp off','Punch correction','Cancel leave','Resignation'].includes(r.kind)&&links.length>=3){
  let reviewers=['Manager','HOD'].map(role=>{
  let select=document.createElement('select');select.style.maxWidth='100%';select.add(new Option(role,''))
- links.filter(x=>x.uid!==s.uid&&x.review_ok).forEach(x=>select.add(new Option(label(x),x.uid)));let target=ops14.route(s.uid)?.[role.toLowerCase()]
+ links.filter(x=>x.uid!==s.uid&&x.review_ok).forEach(x=>select.add(new Option(label(x),x.uid)));let target=code15.route(s.uid)?.[role.toLowerCase()]
  if(target&&links.some(x=>x.uid===target&&x.review_ok&&x.uid!==s.uid))select.value=target
  row.append(select);return select})
  button(row,'Route to Manager → HOD',()=>{
@@ -1029,7 +1029,7 @@ function info(){
 $('pGrade').onchange=info;$('pStart').onchange=$('pStaff').onchange=setup
 $('pAssign').onclick=async()=>{
  let id=$('pStaff').value,from=$('pStart').value,grade=$('pGrade').value,shift=$('pShift').value
- if(ops14.guard(from))return; if(!who(id)||!validDate(from)||!at(from)||from<who(id).doj)return alert('Check effective date and employee.')
+ if(code15.guard(from))return; if(!who(id)||!validDate(from)||!at(from)||from<who(id).doj)return alert('Check effective date and employee.')
  if(!confirm('Assign '+(grade||'no grade')+' / '+(shift||'no shift')+' to '+id+' from '+from+'?'))return
  ;(data.policyRoster??=[]).push({id,from,grade,shift});await save();lists()}
 function flags(a,v=at(a.date)){
@@ -1129,7 +1129,7 @@ $('pRecord').onclick=async()=>{
 return {valid,leave,desk,flags,at,roster}
 })()
 
-;const ops14=(()=>{
+;const code15=(()=>{
 const now=()=>new Date().toISOString(), month=()=>today().slice(0,7),list=k=>data[k]||[],push=(k,x)=>(data[k]??=[]).push({...x,stamp:now()})
 function latest(k,id,m){return list(k).reduce((a,b)=>b.id===id&&b.month<=m&&(!a||a.month<=b.month)?b:a,null)}
 const locked=d=>!!list('periodLog').findLast(x=>x.month===d.slice(0,7))?.lock
