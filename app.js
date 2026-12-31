@@ -315,7 +315,7 @@ const leaveList=()=>data.leaves||[],who=id=>data.employees.find(e=>e.id===id)
 const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
 const duration=r=>(Date.parse(r.end)-Date.parse(r.start))/86400000+1
 const hits=(r,a)=>r.employeeId===a.employeeId&&r.start<=a.date&&r.end>=a.date
-function review(r,status){
+async function review(r,status,quick=false){
  if(['Approved','Cancelled'].includes(status)&&validDate(r.start)&&validDate(r.end))for(let i=0;i<Math.min(90,duration(r));i++)if(code15.guard(new Date(Date.parse(r.start)+86400000*i).toISOString()))return
  if(status==='Approved'){
  let e=who(r.employeeId)
@@ -329,7 +329,8 @@ function review(r,status){
  if(status==='Approved')for(let i=0;i<duration(r);i++)data.attendance.push({employeeId:r.employeeId,date:new Date(Date.parse(r.start)+86400000*i).toISOString().slice(0,10),status:'Leave',leaveId:r.id})
  if(status==='Cancelled')data.attendance=data.attendance.filter(a=>!(a.leaveId===r.id&&hits(r,a)&&a.status==='Leave'))
  if(status==='Approved'&&policy13.leave(r))r.policyException=policy13.leave(r)
- r.status=status;save();render()}
+ if(quick&&!leaveList().includes(r))(data.leaves??=[]).push(r)
+ r.status=status;let previous=rev;await save();render();return rev===previous+1}
 $('leaveEntry').onsubmit=ev=>{
  ev.preventDefault();let r=fields(ev.target),e=who(r.employeeId)
  if(!e||!active(e)||r.start<e.doj||duration(r)<1||duration(r)>90)return alert('Choose 1–90 days from the joining date onwards.')
@@ -672,7 +673,7 @@ token=session.access_token
 clearTimeout(expiry);expiry=setTimeout(quit,Math.max(1000,session.expires_in*1000-30000))
 let rows=await request(table+'?select=payload,revision')
 if(rows.length!==1||!valid(rows[0].payload))throw Error()
-rev=rows[0].revision;data=rows[0].payload;render();$('login').hidden=true;$('work').hidden=false;$('sync').textContent='Connected · Sign-out after 20 minutes of inactivity';touch()})
+rev=rows[0].revision;data=rows[0].payload;render();window.dispatchEvent(new Event('ppReady'));$('login').hidden=true;$('work').hidden=false;$('sync').textContent='Connected · Sign-out after 20 minutes of inactivity';touch()})
 
 ;(()=>{
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
@@ -1334,4 +1335,121 @@ for(let reset of [true,false])$(reset?'reset14':'route14').onclick=async()=>{
  if(!confirm('Save default for '+$('requester14').selectedOptions[0].text+' · '+(reset?'Clear':$('manager14').selectedOptions[0].text+' → '+$('hod14').selectedOptions[0].text)+'?'))return
  push('routeLog',{month:month(),uid,manager,hod});await save();routes()}
 return {guard,locked,valid,events,pay,route}
+})()
+
+;(()=>{
+const tab=document.createElement('button')
+tab.dataset.tab='approvals';tab.textContent='Pending Approvals'
+nav('dashboard').after(tab)
+$('dashboard').querySelector('.cards').before(Object.assign(document.createElement('button'),{id:'open16',className:'primary',textContent:'Pending Approvals →'}))
+add($('work'),`<section hidden id="approvals"><style>
+#open16{margin:0 0 16px;padding:13px 18px;font-weight:650}
+#approvals article{border-top:1px solid #8da6ab50;padding:16px 0;overflow-wrap:anywhere}
+#approvals article p{white-space:pre-line;margin:8px 0}
+#approvals article button{margin:8px 8px 0 0;min-height:42px}
+#approvals .pill{display:inline-block;margin-bottom:7px}
+#approvals h3{margin:3px 0;font-size:17px}
+</style><div class="hero"><small>HR desk</small><h1>Pending Approvals</h1><span id="stats16"></span> <button id="refresh16">Refresh</button></div>
+<div class="panel"><div class="filters"><input id="find16" type="search" placeholder="Employee code or name" aria-label="Employee code or name"><select id="type16" aria-label="Request type"><option value="">All requests</option><option>Miss Punch</option><option>Leave</option><option>Outdoor duty</option><option>Gate pass</option><option>Comp off</option><option>Other</option></select></div><div id="message16" role="status"></div><div id="list16"></div></div></section>`)
+const box=$('approvals'),out=$('list16'),msg=$('message16'),pending=['Submitted','Manager','HOD','HR','Final review']
+let queue=[],version=0,busy=false
+function node(parent,tag,text,cls=''){let n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n}
+function action(parent,label,fn,cls='secondary'){node(parent,'button',label,cls).onclick=fn}
+async function pages(path){
+ let a=[]
+ for(let i=0;;i+=500){let page=await request('/rest/v1/'+path+'&limit=500&offset='+i);a.push(...page);if(page.length<500)return a}
+}
+function punch(r,id){
+ nav('attendance').click();empPick.value=id;attDay.value=r.day;load7()
+ let m=r.note.match(/^\[(IN|OUT|Both) (\d\d:\d\d)(?: to (\d\d:\d\d))?( \+1)?\]/)
+ if(m&&attStatus.value==='Present'&&((m[1]==='Both')===!!m[3])){
+ mode12.value=m[1].toLowerCase()
+ if(m[1]!=='OUT')$('inTime').value=m[2]
+ if(m[1]!=='IN'){$('outTime').value=m[3]||m[2];$('nextDay').checked=!!m[4]}
+ update7()}
+ $('attHint').textContent='Approved request · '+r.note+' · Verify and save attendance.'
+ daily.scrollIntoView({block:'start'})
+}
+async function refresh(keep=false){
+ const seq=++version
+ queue=[];if(!keep)msg.replaceChildren()
+ out.replaceChildren();$('stats16').textContent='Checking…'
+ try{
+ const [staff,desk,ess]=await Promise.all([pages('pp_staff_v1?select=uid,emp,full_name,review_ok&enabled=eq.true&order=uid'),pages('pp_desk?select=id,staff,kind,day,note,stage,manager,hod,reply,created&stage=neq.Published&order=created.desc,id'),pages('pp_ess?select=id,staff,kind,since,until_day&decision=eq.Pending&until_day=not.is.null&order=since,id')])
+ if(seq!==version)return
+ const by=new Map(staff.map(s=>[s.uid,s])),next=[]
+ for(const r of desk){
+ let s=by.get(r.staff);if(!s||!pending.includes(r.stage))continue
+ let kind=r.kind==='Punch correction'?'Miss Punch':r.kind==='Outdoor duty'&&r.note.startsWith('[Gate pass | ')?'Gate pass':r.kind
+ let wait=r.stage==='Manager'?r.manager:r.stage==='HOD'?r.hod:null
+ let route=r.stage==='Submitted'&&['Punch correction','Shift change','Outdoor duty','Comp off','Cancel leave','Resignation'].includes(r.kind)&&code15.route(r.staff)
+ if(!route?.manager&&!route?.hod)route=null
+ next.push({s,r,kind,day:r.day,wait:wait&&(by.get(wait)?.full_name||'Assigned reviewer'),route,tip:policy13.desk(r,desk,s.emp)})}
+ const seen=new Set()
+ for(const r of ess){
+ const s=by.get(r.staff);if(!s||!r.until_day)continue
+ seen.add(r.id)
+ let l=leaveList().find(x=>x.id===r.id)||{id:r.id,employeeId:s.emp,start:r.since,end:r.until_day,kind:r.kind,status:'Pending'}
+ if(l.status!=='Pending')continue; if(l.employeeId!==s.emp||l.start!==r.since||l.end!==r.until_day||l.kind!==r.kind)throw Error()
+ next.push({s,l,kind:'Leave',day:l.start})}
+ for(const l of leaveList())if(l.status==='Pending'&&!seen.has(l.id))next.push({s:{emp:l.employeeId,full_name:who(l.employeeId)?.name||''},l,kind:'Leave',day:l.start})
+ queue=next.sort((a,b)=>Number(!!a.wait)-Number(!!b.wait)||a.day.localeCompare(b.day))
+ $('stats16').textContent=queue.filter(x=>!x.wait).length+' for HR · '+queue.filter(x=>x.wait).length+' with reviewers'
+ $('open16').textContent='Pending Approvals ('+queue.length+') →';draw()
+ }catch{if(seq===version){queue=[];$('stats16').textContent='Unable to load · Retry refresh';$('open16').textContent='Pending Approvals →';out.replaceChildren()}}
+}
+function draw(){
+ out.replaceChildren()
+ const q=$('find16').value.toLowerCase().trim(),type=$('type16')
+ for(const x of queue){
+ const {s,r,l,kind,day,wait,route,tip}=x
+ if(!(s.emp+' '+s.full_name).toLowerCase().includes(q)||type.value&&type.value!==([...type.options].some(o=>o.value===kind)?kind:'Other'))continue
+ let row=node(out,'article',''),title=s.emp+' · '+s.full_name+' · '+kind+' · '+day
+ node(row,'span',kind+' · '+day+(l?' to '+l.end:''),'pill')
+ node(row,'h3',s.emp+' · '+s.full_name)
+ node(row,'p',l?l.kind+' leave':r.note)
+ if(tip)node(row,'p',tip,'muted')
+ if(wait){node(row,'p','Waiting for '+r.stage+' · '+wait);continue}
+ if(r){
+ node(row,'p',r.stage+' · Approval does not change attendance or payroll.','muted')
+ let reply=node(row,'input','');reply.placeholder='Optional reply to employee';reply.maxLength=500;reply.value=r.reply||''
+ if(route)action(row,'Route to Manager → HOD',()=>decide(x,'Manager',title,reply.value),'primary')
+ else action(row,'Approve',()=>decide(x,'Approved',title,reply.value),'primary')
+ action(row,'Decline',()=>decide(x,'Declined',title,reply.value))
+ }else for(let status of ['Approved','Declined'])action(row,status==='Approved'?'Approve':'Decline',async()=>{
+ if(busy)return
+ if(status==='Approved'&&leaveList().some(a=>a.id!==l.id&&a.employeeId===s.emp&&['Pending','Approved'].includes(a.status)&&a.start<=l.end&&a.end>=l.start))return alert('Check overlapping leave first.')
+ busy=true;box.inert=true
+ try{if(await review(l,status,true)){msg.textContent=title+' · '+status;await refresh(true)}}finally{busy=false;box.inert=false}
+ },status==='Approved'?'primary':'secondary')
+ }
+ if(!out.children.length)node(out,'p',queue.length?'No matching requests.':'No pending requests.')
+}
+async function decide(x,stage,title,reply){
+ if(busy)return
+ const {r,s,route}=x,patch={stage,reply}
+ if(stage==='Manager'){patch.manager=route.manager;patch.hod=route.hod
+ let refs=await request('/rest/v1/pp_staff_v1?select=uid,full_name&enabled=eq.true&review_ok=eq.true')
+ let names=[patch.manager,patch.hod].map(id=>refs.find(y=>y.uid===id)?.full_name)
+ if(!names.every(Boolean)||new Set([s.uid,patch.manager,patch.hod]).size!==3)return alert('Check reviewer assignments in User Management.')
+ title+=' → '+names.join(' → ');patch.reply=(s.emp+' · '+s.full_name+' | '+reply).slice(0,500)}
+ if(!confirm(title+'\n'+r.note+'\n'+(x.tip||'')+'\n'+stage+'?'))return
+ busy=true;box.inert=true
+ try{
+ const res=await request('/rest/v1/pp_desk?id=eq.'+encodeURIComponent(r.id)+'&stage=eq.'+encodeURIComponent(r.stage),patch,'PATCH')
+ if(res.length!==1||res[0].stage!==stage)throw Error()
+ msg.textContent=title+' · '+stage+' '
+ if(stage==='Approved'&&x.kind==='Miss Punch')action(msg,'Review & save in Attendance',()=>punch(r,s.emp),'primary')
+ await refresh(true);msg.scrollIntoView({block:'center'})
+ }catch{msg.textContent='Change not confirmed. Refresh before retrying.';out.replaceChildren()}finally{busy=false;box.inert=false}
+}
+$('find16').oninput=$('type16').onchange=draw
+$('refresh16').onclick=()=>refresh()
+tab.onclick=()=>{
+ for(let b of menu.querySelectorAll('button'))b.classList.toggle('active',b===tab)
+ for(let s of document.querySelectorAll('main section'))s.hidden=s!==box
+ $('find16').value=$('type16').value='';refresh();window.scrollTo(0,0)}
+$('open16').onclick=()=>tab.click()
+nav('dashboard').addEventListener('click',()=>refresh())
+window.addEventListener('ppReady',()=>refresh())
 })()
