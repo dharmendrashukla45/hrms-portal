@@ -39,7 +39,7 @@ if(rows.length!==1||rows[0].revision!==rev+1)throw Error()
 rev++;$('sync').textContent='Saved · '+new Date().toLocaleTimeString()}
 catch{alert('Save not confirmed. Sign in again and check the latest records before retrying.');location.reload()}
 finally{$('work').inert=false}}
-function valid(x){return x&&(!Object.hasOwn(x,'rules20')||Array.isArray(x.rules20)&&x.rules20.every(r=>r&&validDate(r.from)&&['on','off'].includes(r.enabled)&&['off','flag'].includes(r.sandwich)&&Number.isInteger(r.window)&&r.window>=0&&r.window<=240&&Number.isInteger(r.ot)&&r.ot>=0&&r.ot<=720))&&code15.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
+function valid(x){return x&&loans23.valid(x)&&(!Object.hasOwn(x,'rules20')||Array.isArray(x.rules20)&&x.rules20.every(r=>r&&validDate(r.from)&&['on','off'].includes(r.enabled)&&['off','flag'].includes(r.sandwich)&&Number.isInteger(r.window)&&r.window>=0&&r.window<=240&&Number.isInteger(r.ot)&&r.ot>=0&&r.ot<=720))&&code15.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
 add(document.head,`<style>
 body{background:#f4f7fa;color:#132f42}header{padding:16px max(5%,calc(50% - 576px));border:0}header strong{letter-spacing:-1px}header strong:before{content:'DS';display:inline-grid;place-items:center;background:#94e7ce;color:#123849;border-radius:10px;font-size:16px;width:38px;height:38px;margin-right:12px}header small{display:none}
 body:has(#work:not([hidden])) header+.wrap{display:none}
@@ -433,7 +433,7 @@ add(document.body,`<dialog id="payDialog" aria-labelledby="pdTitle"><div class="
 <div class="pair"><label>PF wages earned ₹<input type="number" name="pfBase" placeholder="Auto · monthly wage × paid fraction" min="0" step=".01" max="99999999"></label><label>PF ceiling ₹<input name="cap" type="number" step=".01" min=".01" max="99999999" placeholder="Blank = uncapped"></label></div>
 <label>ESIC<select name="esi"><option value="0">Off · use existing deductions</option><option value="both">Employee 0.75% + employer 3.25%</option><option value="employee">Employer relief · employee 0.75% only</option><option value="employer">Employee exempt · employer 3.25%</option></select></label>
 <label>ESI wages earned ₹<input name="esiBase" type="number" min="0" max="99999999" step=".01" placeholder="Auto · wage or earned gross"></label>
-<label>Other deductions for this month ₹<input name="otherDed" type="number" min="0" max="99999999" step=".01" required></label>
+<label>Other deductions excluding scheduled EMI ₹<input name="otherDed" type="number" min="0" max="99999999" step=".01" required></label>
 <p class="opsNote">Remove any employee PF or ESIC already included in deductions before enabling that contribution. Manually entered wage amounts stay fixed when paid days change.</p>
 <label><input type="checkbox" name="checked" required> I checked eligibility, wages, ceiling and deductions.</label>
 <button class="primary">Apply to draft</button></form>
@@ -514,12 +514,13 @@ function openPay(r,showSlip){
  for(let [k,title] of [['basic','Basic'],['da','DA'],['hra','HRA'],['other','Other allowances']]){
  let a=Math.round(Number(r.e[k]||0)*100*(+r.input.value)/r.days);sum+=a;line('slipLines',title,rupee(a))}
  if(sum!==r.gross)line('slipLines','Rounding',rupee(r.gross-sum))
- for(let [title,n] of [['Earned gross',r.gross],['Employee PF',r.pf],['Employee ESIC',r.esi],['Other / existing deductions',r.otherDed],['Total deductions',r.totalDed],['Net draft',r.takeHome]])line('slipLines',title,rupee(n))
+ for(let [title,n] of [['Earned gross',r.gross],['Employee PF',r.pf],['Employee ESIC',r.esi],['Other / existing deductions',r.otherDed-r.recovery.total],['Loan / advance',r.recovery.total],['Total deductions',r.totalDed],['Net draft',r.takeHome]])line('slipLines',title,rupee(n))
  line('slipLines','Employer PF incl. pension share · estimate',rupee(r.pf))
  line('slipLines','Employer ESIC · estimate',rupee(r.erEsi))
  line('slipLines','Calculation',r.cfg?'Reviewed settings':'Existing deductions only')
  }else{
  pfForm.reset()
+ let reminder=$('due23')||document.createElement('p');reminder.id='due23';pfForm.prepend(reminder);reminder.textContent=r.recovery.total?'Scheduled recovery '+rupee(r.recovery.total)+' will be added separately. Check deductions and limits.':''
  control('statWage').value=r.cfg?.statWage??(monthNow>='2026-12'?wageGuide(r.e)||'':'')
  $('ruleInfo').textContent=monthNow<'2026-12'?'Manual review for historical periods. Split September 2026 outside this preview.':''
  $('suggestRules').disabled=monthNow<'2026-12'
@@ -538,12 +539,13 @@ function totalDraft(){
  r.pf=Math.round(Math.min(pfBase,c.cap?Math.round(c.cap*100):Infinity)*Number(c.pf||0)/10000)*100
  r.esi=['both','employee'].includes(c.esi)?Math.ceil(esiBase*75/1000000)*100:0
  r.erEsi=['both','employer'].includes(c.esi)?Math.ceil(esiBase*325/1000000)*100:0
- r.otherDed=r.cfg?Math.round(c.otherDed*100):r.ded
+ r.recovery=loans23.plan(r.e,monthNow);r.otherDed=(r.cfg?Math.round(c.otherDed*100):r.ded)+r.recovery.total
  r.totalDed=r.otherDed+r.pf+r.esi;r.gross=earned
  let net=earned-r.totalDed,ok=r.input.validity.valid&&Number.isFinite(net)&&net>=0&&r.monthly>0&&r.otherDed>=0&&r.pf>=0&&r.esi>=0
  r.takeHome=net;r.slipBtn.disabled=!ok
  r.earned.textContent=earned/100;r.net.textContent=ok?net/100:'Review pay'
  r.dedCell.textContent=r.totalDed/100;r.detail.textContent=r.cfg?'PF '+r.pf/100+' · ESI '+r.esi/100:'Existing only'
+ if(r.recovery.total)r.detail.textContent+=' · EMI '+rupee(r.recovery.total)
  if(!ok)invalid=true
  total+=net;r.row=[r.e.id,r.e.name,r.unmarked,r.manual,+r.input.value,r.monthly/100,earned/100,r.otherDed/100,r.pf/100,r.esi/100,r.totalDed/100,net/100,r.pf/100,r.erEsi/100,c.pf||'Off',c.cap||'',c.esi||'Off',c.statWage||'',pfBase/100,esiBase/100]}
  $('paySum').textContent=draft.length+' employees · '+(invalid?'Review paid days, salary and deductions':'Net draft ₹'+(total/100).toLocaleString('en-IN'))
@@ -1316,7 +1318,11 @@ $('run14').onclick=async()=>{
  let rows=draft.map(r=>[r.e.id,r.e.name,+r.input.value,r.gross/100,r.pf/100,r.esi/100,r.otherDed/100,r.takeHome/100,ref])
  let gaps=draft.reduce((a,r)=>a+r.unmarked+r.manual,0)
  if(!confirm(monthNow+' · '+$('paySum').textContent+' · '+gaps+' unmarked / manual leave days. Save reviewed snapshot?'))return
- push('runLog',{month:monthNow,rows,ref});await save();$('runText').textContent='Register stored in HR Operations.';$('runRef').value=''}
+ let dues=draft.flatMap(r=>r.recovery.lines)
+ if(runsAlready23())return alert('Recovery already archived for this month. Duplicate payroll blocked.')
+ function runsAlready23(){return dues.some(x=>x.posted)||(data.runLog||[]).some(r=>r.month===monthNow&&r.recoveries23?.length)}
+ if(dues.length&&!confirm('Record loan / advance recovery '+rupee(dues.reduce((t,x)=>t+x.amount,0))+' in this register? Confirm no duplicate manual deductions.'))return
+ push('runLog',{month:monthNow,rows,ref,recoveries23:dues});await save();$('runText').textContent='Register stored in HR Operations.';$('runRef').value=''}
 let accounts=[]
 const route=uid=>list('routeLog').findLast(r=>r.uid===uid)
 $('fetch14').onclick=async()=>{

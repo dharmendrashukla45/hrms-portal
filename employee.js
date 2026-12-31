@@ -36,7 +36,7 @@ el('signin').onsubmit=async e=>{
  for(let id of ['ticket','apply'])el(id).before('Requests are disabled by HR.')
  }
  if(!p.pay_ok)el('slips').hidden=true
- startEss(p.uid);advanced(p)
+ startEss(p.uid);advanced(p);document.dispatchEvent(new CustomEvent('staff23',{detail:{apply_ok:p.apply_ok}}))
  setInterval(async()=>{try{
  let [v]=await request('/rest/v1/pp_staff_v1?select=pay_ok,apply_ok,review_ok&uid=eq.'+encodeURIComponent(p.uid))
  if(!v||['pay_ok','apply_ok','review_ok'].some(k=>p[k]!==v[k]))end()
