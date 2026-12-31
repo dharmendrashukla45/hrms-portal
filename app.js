@@ -39,7 +39,7 @@ if(rows.length!==1||rows[0].revision!==rev+1)throw Error()
 rev++;$('sync').textContent='Saved · '+new Date().toLocaleTimeString()}
 catch{alert('Save not confirmed. Sign in again and check the latest records before retrying.');location.reload()}
 finally{$('work').inert=false}}
-function valid(x){return x&&code15.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
+function valid(x){return x&&(!Object.hasOwn(x,'rules20')||Array.isArray(x.rules20)&&x.rules20.every(r=>r&&validDate(r.from)&&['on','off'].includes(r.enabled)&&['off','flag'].includes(r.sandwich)&&Number.isInteger(r.window)&&r.window>=0&&r.window<=240&&Number.isInteger(r.ot)&&r.ot>=0&&r.ot<=720))&&code15.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
 add(document.head,`<style>
 body{background:#f4f7fa;color:#132f42}header{padding:16px max(5%,calc(50% - 576px));border:0}header strong{letter-spacing:-1px}header strong:before{content:'DS';display:inline-grid;place-items:center;background:#94e7ce;color:#123849;border-radius:10px;font-size:16px;width:38px;height:38px;margin-right:12px}header small{display:none}
 body:has(#work:not([hidden])) header+.wrap{display:none}
@@ -854,7 +854,7 @@ add(panel,`<div class="panel"><h2>Employee services</h2><p>Publish to one linked
 <button id="getDesk">Refresh services</button><p role="status" id="deskInfo"></p>
 <form id="postDesk"><label>Employee<select required id="targetDesk" style="max-width:100%"></select></label><label>Update<select id="postType"></select></label><label>Effective date<input type="date" required id="effective"></label><label>Details<input required maxlength="900" id="memo"></label><label hidden id="attachLabel">File up to 1 MB<input type="file" id="attachment" style="max-width:100%"></label><button class="primary">Publish to employee</button></form>
 <p>Start a shift with HH:MM in 24-hour time. Use one entry per day. Publish current balances manually after changes. Share birthday and anniversary notices with consent.</p>
-<div id="publishedDesk"></div><h3>Service inbox</h3><p>Route operational requests to two different approvers or review directly in HR. Update the relevant HR record separately after approval. Use Leave for leave cancellation.</p><div id="queueDesk"></div></div>`)
+<div id="publishedDesk"></div><h3>Service inbox</h3><p>Route operational requests to two different approvers or review directly in HR. Verify the HR record after approval. Miss Punch can post under active settings. Use Leave for leave cancellation.</p><div id="queueDesk"></div></div>`)
 let kind=$('postType'),f=$('attachment'),pick=$('targetDesk'),info=$('deskInfo'),links=[]
 for(let k of ['Announcement','Holiday','Weekly off','Shift','Leave balance','Comp off balance','Comp off used','Personal details','Photo','Qualification','Experience','CTC','Increment','Appointment letter','Confirmation letter','Form 16','Birthday','Work anniversary','Notice period','Clearance'])kind.add(new Option(k,k))
 $('effective').value=today()
@@ -1411,7 +1411,7 @@ function draw(){
  if(tip)node(row,'p',tip,'muted')
  if(wait){node(row,'p','Waiting for '+r.stage+' · '+wait);continue}
  if(r){
- node(row,'p',r.stage+' · Approval does not change attendance or payroll.','muted')
+ node(row,'p',r.stage+' · Check attendance after approval. Miss Punch may post under active settings. Payroll stays unchanged.','muted')
  let reply=node(row,'input','');reply.placeholder='Optional reply to employee';reply.maxLength=500;reply.value=r.reply||''
  if(route)action(row,'Route to Manager → HOD',()=>decide(x,'Manager',title,reply.value),'primary')
  else action(row,'Approve',()=>decide(x,'Approved',title,reply.value),'primary')
@@ -1439,7 +1439,14 @@ async function decide(x,stage,title,reply){
  const res=await request('/rest/v1/pp_desk?id=eq.'+encodeURIComponent(r.id)+'&stage=eq.'+encodeURIComponent(r.stage),patch,'PATCH')
  if(res.length!==1||res[0].stage!==stage)throw Error()
  msg.textContent=title+' · '+stage+' '
- if(stage==='Approved'&&x.kind==='Miss Punch')action(msg,'Review & save in Attendance',()=>punch(r,s.emp),'primary')
+ if(stage==='Approved'&&x.kind==='Miss Punch'&&res[0].trail?.includes('Attendance posted ')){
+ msg.textContent+='Attendance posted. '
+ try{
+ let [latest]=await request(table+'?select=payload,revision')
+ if(latest.revision!==rev+1||!valid(latest.payload))throw Error()
+ data.attendance=latest.payload.attendance;rev++;draftVersion=-1;render()
+ }catch{msg.textContent+='Reload before further edits.'}
+ }else if(stage==='Approved'&&x.kind==='Miss Punch')action(msg,'Review & save in Attendance',()=>punch(r,s.emp),'primary')
  await refresh(true);msg.scrollIntoView({block:'center'})
  }catch{msg.textContent='Change not confirmed. Refresh before retrying.';out.replaceChildren()}finally{busy=false;box.inert=false}
 }

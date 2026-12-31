@@ -113,7 +113,7 @@ async function load(){
  let e=people.find(x=>x.uid===r.target);if(!e)continue
  let title=e.emp+' · '+e.name+' · '+r.kind+' · '+r.day+(r.end?' to '+r.end:'')
  let c=item(content,title,r.step+' review\n'+(r.note||''))
- if(r.step==='HR'&&!r.end)node(c,'p','Approval records the decision. Update attendance separately under Employees.')
+ if(r.step==='HR'&&!r.end)node(c,'p','Check attendance after approval. Miss Punch posting requires active rules and attendance rights.')
  for(let accept of [true,false])btn(c,accept?'Approve':'Decline',()=>run(async()=>{
  if(!confirm(title+'\n'+(accept?'Approve':'Decline')+' as '+r.step+'?'))return
  let result=await api('decide',{target:e.uid,id:r.id,leave:!!r.end,step:r.step,accept});await load();notice(title+' · '+result)
