@@ -63,6 +63,7 @@ async function draw(){
  if(!rows.length)tag(body,'p','No records for this month.')
  for(let r of rows){
  let d=r.details,b=d.basis,title=r.emp+' · '+r.person+' · '+r.kind+' · '+r.period,c=card(body,title,r.state+' · Prepared by '+r.author+' · '+new Date(r.created).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))
+ pp28.chip(c,r.state)
  tag(c,'strong',(d.net<0?'Recovery ':'Net ')+money(Math.abs(d.net)))
  let detail=tag(c,'details');tag(detail,'summary','Calculation & review')
  tag(detail,'p','Through '+d.through+' · '+d.paid+' paid days / '+b.days+' calendar days\nAttendance suggests '+b.suggested+' · Monthly '+money(b.monthly)+'\nEarned '+money(d.earned)+' · Gross '+money(d.gross)+' · Deductions '+money(d.deductions))

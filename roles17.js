@@ -151,7 +151,7 @@ async function load(){
  for(let r of requests){
  let e=people.find(x=>x.uid===r.target);if(!e)continue
  let title=e.emp+' · '+e.name+' · '+r.kind+' · '+r.day+(r.end?' to '+r.end:'')
- let c=item(content,title,r.step+' review\n'+(r.note||''))
+ let c=item(content,title,r.step+' review\n'+(r.note||''));pp28.chip(c,r.step)
  offer(c,r,title)
  if(r.step==='HR'&&!r.end)node(c,'p','Check attendance after approval. Miss Punch posting requires active rules and attendance rights.')
  for(let accept of [true,false])btn(c,accept?'Approve':'Decline',()=>run(async()=>{

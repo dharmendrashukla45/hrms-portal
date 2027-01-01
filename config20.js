@@ -119,7 +119,7 @@ function draw(test){
  if(list.length)flags.push([e.id,e.name,d,assigned,suggest,r?.clockIn||'',r?.clockOut||'',list.join(' · ')])
  if(Object.hasOwn(counts,s))counts[s]++
  row.push(s);let cell=put(tr,'td',s);if(s==='—')continue
- cell.dataset.state=s;cell.tabIndex=0;cell.title=e.id+' '+d+' '+list.join(', ')
+ pp28.paint(cell,r?pp28.attendance(r.status,r.clockIn,r.clockOut,list.some(x=>x.startsWith('Late '))):'Unmarked');cell.dataset.state=s;cell.tabIndex=0;cell.title=e.id+' '+d+' '+list.join(', ')
  cell.onclick=()=>{detail.textContent=[e.name,d,r?.status||'Unmarked',assigned&&'Shift '+assigned,'IN '+(r?.clockIn||'—'),'OUT '+(r?.clockOut||'—'),...list].filter(Boolean).join(' · ');controls.replaceChildren()
  if(active(e))button(controls,'Review in Attendance',()=>{nav('attendance').click();empPick.value=e.id;attDay.value=d;load7();daily.scrollIntoView({block:'start'})})}
  cell.onkeydown=ev=>{if(ev.key==='Enter')cell.click()}

@@ -411,6 +411,7 @@ function refreshOps(){
  for(let r of [...leaveList()].reverse()){
  let row=$('leaveBody').insertRow()
  for(let v of [r.employeeId+' · '+(who(r.employeeId)?.name||''),r.kind,r.start+' / '+r.end,duration(r),r.status+(r.policyException?" · Exception: "+r.policyException:r.status==="Pending"&&policy13.leave(r)?" · "+policy13.leave(r):"")])td(row,v)
+ let statusCell=row.cells[4];pp28.paint(statusCell,r.status);statusCell.prepend((statusCell.dataset.mark28||'')+' ')
  let cell=row.insertCell()
  for(let [title,k] of r.status==='Pending'?[['Approve','Approved'],['Decline','Declined']]:r.status==='Approved'?[['Cancel','Cancelled']]:[]){
  let b=document.createElement('button');b.className='secondary';b.textContent=title;b.onclick=()=>review(r,k);cell.append(b)}}
@@ -671,7 +672,7 @@ empPick.onchange=attDay.onchange=load7
 daily.oninput=update7
 function showRow7(a){
  let tr=$('attRows').insertRow(),emp=who(a.employeeId)
- ;[a.date,emp?emp.name+' · '+emp.id:a.employeeId,a.status,a.clockIn||'—',a.clockOut?.replace('+1',' (+1 day)')||'—',length7(a)].forEach((v,i)=>{let c=td(tr,v);if(i>=2)c.dataset.label=labels7[i]})
+ ;[a.date,emp?emp.name+' · '+emp.id:a.employeeId,a.status,a.clockIn||'—',a.clockOut?.replace('+1',' (+1 day)')||'—',length7(a)].forEach((v,i)=>{let c=td(tr,v);if(i===2){let k=pp28.attendance(a.status,a.clockIn,a.clockOut,policy13.flags(a)[1].some(f=>f.startsWith('Late ')));if(pp28.tone(a.status)>=0){c.textContent='';pp28.chip(c,a.status)}if(k!==a.status)pp28.chip(c,k)}if(i>=2)c.dataset.label=labels7[i]})
  if(emp&&active(emp)&&!a.leaveId)btn(tr,'Edit',()=>{attDay.value=a.date;empPick.value=a.employeeId;load7();daily.scrollIntoView({block:'start'})})
  else td(tr,a.leaveId?'Leave':'—')
  btn(tr,'Delete',()=>{if(code15.guard(a.date))return;if(a.leaveId)return alert('Cancel the leave approval in Leave first.');if(!confirm('Delete this attendance entry?'))return;data.attendance=data.attendance.filter(x=>x!==a);save();render()})}
@@ -720,7 +721,7 @@ let week=Array.from({length:7},(_,i)=>new Date(Date.parse(date)-(6-i)*86400000).
 week.forEach((d,i)=>add($('trend'),'<div title="'+d+'">'+counts[i]+'<i style="height:'+Math.max(2,100*counts[i]/Math.max(1,...counts))+'px"></i>'+new Date(d).toLocaleDateString('en-IN',{weekday:'short',timeZone:'UTC'})+'</div>'))
 let old=$('dep').value;$('dep').replaceChildren(new Option('All departments',''));for(let d of [...new Set(data.employees.map(e=>e.dept))].sort())$('dep').add(new Option(d,d))
 $('dep').value=old;directory()
-let prevEmp=empPick.value;empPick.replaceChildren();staff.forEach(e=>{let o=new Option(`${e.name} (${e.id})`,e.id);$('attEmployee').add(o)});if(staff.some(e=>e.id===prevEmp))empPick.value=prevEmp;load7();$('attRows').replaceChildren();[...data.attendance].sort((a,b)=>b.date.localeCompare(a.date)).forEach(showRow7);$('taskRows').replaceChildren();[...data.tasks].sort((a,b)=>a.due.localeCompare(b.due)).forEach(t=>{let tr=$('taskRows').insertRow();[t.title,t.owner,t.due,t.priority].forEach(x=>td(tr,x));let c=tr.insertCell(),sel=document.createElement('select');['Open','In Progress','Completed'].forEach(s=>sel.add(new Option(s,s)));sel.value=t.status;sel.onchange=()=>{t.status=sel.value;save();render()};c.append(sel);btn(tr,'Delete',()=>{if(!confirm("Delete this task?"))return;data.tasks=data.tasks.filter(x=>x!==t);save();render()})})}function fields(form){return Object.fromEntries(new FormData(form).entries())}$('taskForm').onsubmit=e=>{e.preventDefault();data.tasks.push({...fields(e.target),id:crypto.randomUUID(),status:'Open'});save();e.target.reset();render()};$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hrms-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let obj=JSON.parse(await file.text());if((data.periodLog||[]).some(v=>code15.locked(v.month)))throw Error("Unlock attendance periods first");if(!valid(obj)||!obj.employees.every(e=>typeof e?.id==='string'&&typeof e.name==='string')||!obj.tasks.every(t=>typeof t?.due==='string')||!obj.attendance.every(a=>typeof a?.date==='string'))throw Error('Invalid backup structure');if(!confirm('Replace all current data with this backup?'))return;clearBook();clearPunch();resetUnit();closeEdit();data=obj;save();render()}catch(err){alert('Could not import: '+err.message)}e.target.value=''};render();
+let prevEmp=empPick.value;empPick.replaceChildren();staff.forEach(e=>{let o=new Option(`${e.name} (${e.id})`,e.id);$('attEmployee').add(o)});if(staff.some(e=>e.id===prevEmp))empPick.value=prevEmp;load7();$('attRows').replaceChildren();[...data.attendance].sort((a,b)=>b.date.localeCompare(a.date)).forEach(showRow7);$('taskRows').replaceChildren();[...data.tasks].sort((a,b)=>a.due.localeCompare(b.due)).forEach(t=>{let tr=$('taskRows').insertRow();[t.title,t.owner,t.due,t.priority].forEach(x=>td(tr,x));let c=tr.insertCell(),sel=document.createElement('select');['Open','In Progress','Completed'].forEach(s=>sel.add(new Option(s,s)));sel.value=t.status;pp28.paint(sel,t.status);if(t.due&&t.due<date&&t.status!=='Completed'){tr.classList.add('due28');pp28.chip(tr.cells[2],'Overdue')}sel.onchange=()=>{t.status=sel.value;save();render()};c.append(sel);btn(tr,'Delete',()=>{if(!confirm("Delete this task?"))return;data.tasks=data.tasks.filter(x=>x!==t);save();render()})})}function fields(form){return Object.fromEntries(new FormData(form).entries())}$('taskForm').onsubmit=e=>{e.preventDefault();data.tasks.push({...fields(e.target),id:crypto.randomUUID(),status:'Open'});save();e.target.reset();render()};$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hrms-pro-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let obj=JSON.parse(await file.text());if((data.periodLog||[]).some(v=>code15.locked(v.month)))throw Error("Unlock attendance periods first");if(!valid(obj)||!obj.employees.every(e=>typeof e?.id==='string'&&typeof e.name==='string')||!obj.tasks.every(t=>typeof t?.due==='string')||!obj.attendance.every(a=>typeof a?.date==='string'))throw Error('Invalid backup structure');if(!confirm('Replace all current data with this backup?'))return;clearBook();clearPunch();resetUnit();closeEdit();data=obj;save();render()}catch(err){alert('Could not import: '+err.message)}e.target.value=''};render();
 
 function quit(){document.body.replaceChildren();if(token)fetch(endpoint+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+token},keepalive:true}).catch(()=>{});token='';location.replace('/')}
 $('out').onclick=quit
@@ -1523,7 +1524,7 @@ async function refresh(keep=false){
  strip.replaceChildren();selected.clear();queue=[];if(!keep)msg.replaceChildren()
  out.replaceChildren();$('stats16').textContent='Checking…'
  try{
- const [staff,desk,ess]=await Promise.all([pages('pp_staff_v1?select=uid,emp,full_name,review_ok&enabled=eq.true&order=uid'),pages('pp_desk?select=id,staff,kind,day,note,stage,manager,hod,reply,created&stage=neq.Published&order=created.desc,id'),pages('pp_ess?select=id,staff,kind,since,until_day&decision=eq.Pending&until_day=not.is.null&order=since,id')])
+ const [staff,desk,ess]=await Promise.all([pages('pp_staff_v1?select=uid,emp,full_name,review_ok&enabled=eq.true&order=uid'),pages('pp_desk?select=id,staff,kind,day,note,stage,manager,hod,reply,trail,created&stage=neq.Published&order=created.desc,id'),pages('pp_ess?select=id,staff,kind,since,until_day&decision=eq.Pending&until_day=not.is.null&order=since,id')])
  if(seq!==version)return
  const by=new Map(staff.map(s=>[s.uid,s])),next=[]
  for(const r of desk){
@@ -1557,6 +1558,7 @@ function draw(){
  node(row,'h3',s.emp+' · '+s.full_name)
  node(row,'p',l?l.kind+' leave':r.note)
  if(tip)node(row,'p',tip,'muted')
+ pp28.chip(row,r?r.stage:'Pending');if(r)pp28.timeline(row,r)
  if(wait){node(row,'p','Waiting for '+r.stage+' · '+wait);continue}
  if(r){
  node(row,'p',r.stage+' · Check attendance after approval. Miss Punch may post under active settings. Payroll stays unchanged.','muted')

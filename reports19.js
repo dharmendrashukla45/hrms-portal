@@ -53,14 +53,14 @@ function dashboard(){
  counts.Unmarked=Math.max(0,people.length-att.length)
  let missing=att.filter(x=>x.status==='Present'&&(!x.clockIn||!x.clockOut)).length
  metrics.replaceChildren();visual.replaceChildren()
- function tile(title,value,desc,c,fn){let b=button(metrics,title,fn);b.style.setProperty('--stripe',c);tag(b,'b',num(value));tag(b,'small',desc+' →')}
+ function tile(title,value,desc,c,fn){let b=button(metrics,title,fn);pp28.paint(b,({'Active workforce':'Submitted','Present today':'Present','Incomplete punches':'Miss Punch','Open HR tasks':pending.some(x=>x.due<d)?'Overdue':'Open'})[title]);b.title=title;b.style.setProperty('--stripe',c);tag(b,'b',num(value));tag(b,'small',desc+' →')}
  tile('Active workforce',people.length,new Set(people.map(e=>e.dept)).size+' department(s)','#4877ce',()=>open('Employee directory'))
  tile('Present today',counts.Present||0,(counts.Absent||0)+' absent · '+(counts.Leave||0)+' on leave','#079985',()=>open('Attendance',d,d))
  tile('Incomplete punches',missing,counts.Unmarked+' unmarked today','#e79942',()=>open('Punch exceptions',d,d))
  tile('Open HR tasks',pending.length,pending.filter(x=>x.due<d).length+' overdue','#b76a81',()=>nav('tasks').click())
  let left=tag(visual,'div','','panel');tag(left,'h2','Attendance coverage')
  let row=tag(left,'div','','flex19'),ring=tag(row,'div','','ring19'),legend=tag(row,'div','','legend19'),at=0,stops=[]
- let palette=['#067b70','#df7467','#edb04f','#568bd4','#9876bf','#dae5ec']
+ let palette=['#067b70','#df7467','#568bd4','#9876bf','#359cc2','#dae5ec']
  ;['Present','Absent','Leave','Weekly Off','Holiday','Unmarked'].forEach((k,i)=>{
  let n=counts[k]||0,end=at+100*n/(people.length||1);stops.push(palette[i]+' '+at+'% '+end+'%');at=end
  let l=tag(legend,'div');tag(l,'i').style.background=palette[i];tag(l,'span',k);tag(l,'b',n)})
@@ -80,6 +80,9 @@ const head=tag(hub,'div','','hero');tag(head,'small','PEOPLEPRO  /  OWNER REPORT
 const panel=tag(hub,'div','','panel'),filters=tag(panel,'div','','filters')
 function field(label,type){let l=tag(filters,'label',label),i=tag(l,type==='select'?'select':'input');if(type!=='select')i.type=type;i.setAttribute('aria-label',label);return i}
 const kind=field('Report','select'),from=field('From','date'),until=field('To','date'),dep=field('Department','select'),unit=field('Company / unit','select'),status=field('Status','select'),search=field('Employee code, name or keyword','search')
+const hue=field('Colour','select')
+hue.add(new Option('All colours',''))
+pp28.colors.forEach(([name,icon,bg,fg,labels],i)=>{const o=new Option(icon+' '+name+' · '+labels.split('|')[0],i);o.style.background='#'+bg;o.style.color='#'+fg;hue.add(o)})
 for(let k of types)kind.add(new Option(k,k))
 let strip=tag(panel,'div','','flex19'),actions=tag(strip,'div','','flex19'),files=tag(strip,'div','','flex19')
 button(actions,'Refresh',()=>load(),'primary');button(actions,'Today',()=>open(kind.value,today(),today()));button(actions,'This month',()=>open(kind.value))
@@ -92,7 +95,7 @@ function open(k,start,end){
  for(let b of menu.querySelectorAll('button'))b.classList.toggle('active',b===tab)
  for(let s of document.querySelectorAll('main section'))s.hidden=s!==hub
  let m=month(today());kind.value=k;from.value=start||m+'-01';until.value=end||dayKey(Date.UTC(+m.slice(0,4),+m.slice(-2),0))
- search.value=dep.value=unit.value=status.value='';window.scrollTo(0,0);load()}
+ search.value=dep.value=unit.value=hue.value=status.value='';window.scrollTo(0,0);load()}
 function total19(){
  let label=kind.value==='Payroll archive'?'Archived':(['Delegated payroll','F&F'].includes(kind.value)?'Approved':'')
  if(!label)return ''
@@ -107,7 +110,7 @@ function render19(){
  if(!shown.length){tag(area,'p','No matching records. Check the dates or filters.');return}
  let t=tag(area,'table'),head=tag(tag(t,'thead'),'tr'),body=tag(t,'tbody')
  titles.forEach((k,i)=>{let h=tag(head,'th',k+(sort===i?(asc?' ↑':' ↓'):''));h.tabIndex=0;h.onclick=()=>{asc=sort===i?!asc:true;sort=i;filter()};h.onkeydown=e=>{if(e.key==='Enter')h.click()}})
- for(let r of shown.slice(page*50,page*50+50)){let tr=tag(body,'tr');for(let v of r)tag(tr,'td',typeof v==='number'?num(v):v||'—')}
+ for(let r of shown.slice(page*50,page*50+50)){let tr=tag(body,'tr');for(let v of r)tag(tr,'td',typeof v==='number'?num(v):v||'—');const k=pp28.label(r),c=tr.cells[5];if(pp28.tone(k)>=0){if(k===r[5])c.textContent='';pp28.chip(c,k)}}
  area.scrollTop=0
  button(pager,'← Previous',()=>{page--;render19()}).disabled=page===0
  tag(pager,'span','Page '+(page+1)+' of '+Math.ceil(shown.length/50))
@@ -115,11 +118,11 @@ function render19(){
 }
 function filter(){
  let q=search.value.trim().toLowerCase();page=0
- shown=raw.filter(r=>(!dep.value||r[4]===dep.value)&&(!unit.value||r.unit===unit.value)&&(!status.value||r[5]===status.value)&&(!q||r.join(' ').toLowerCase().includes(q)))
+ shown=raw.filter(r=>(!hue.value||pp28.tone(pp28.label(r))===Number(hue.value))&&(!dep.value||r[4]===dep.value)&&(!unit.value||r.unit===unit.value)&&(!status.value||r[5]===status.value)&&(!q||r.join(' ').toLowerCase().includes(q)))
  shown.sort((a,b)=>(asc?1:-1)*(sort===6?Number(a[6])-Number(b[6]):String(a[sort]).localeCompare(String(b[sort]),'en',{numeric:true})))
  render19()}
-for(let n of [dep,unit,status,search])n.oninput=filter
-for(let n of [from,until,kind])n.onchange=()=>{status.value='';if(n===kind){unit.value=dep.value=search.value=''}load()}
+for(let n of [dep,unit,status,search,hue])n.oninput=filter
+for(let n of [from,until,kind])n.onchange=()=>{hue.value=status.value='';if(n===kind){unit.value=dep.value=search.value=''}load()}
 async function pages19(path){
  let list=[]
  for(let off=0;;off+=500){let a=await request('/rest/v1/'+path+'&limit=500&offset='+off);list.push(...a);if(a.length<500)return list}}
@@ -214,8 +217,8 @@ function office(doc,rows,title,sub){
  }else{
  put('xl/workbook.xml','<workbook xmlns="'+x+'" xmlns:r="'+rel+'"><sheets><sheet name="Transactions" sheetId="1" r:id="rId1"/></sheets></workbook>','spreadsheetml.sheet.main')
  put('xl/_rels/workbook.xml.rels',links([['worksheet','worksheets/sheet1.xml'],['styles','styles.xml']]))
- put('xl/styles.xml','<styleSheet xmlns="'+x+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF11545D"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3">'+[0,1,2].map(i=>'<xf xfId="0" fontId="'+(i===1?1:0)+'" fillId="'+(i===1?2:0)+'" borderId="0" numFmtId="'+(i===2?4:0)+'" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>').join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>','spreadsheetml.styles')
- const row=(r,i)=>'<row r="'+i+'">'+r.map((v,j)=>{let addr='ABCDEFGH'[j]+i;return typeof v==='number'?'<c r="'+addr+'" s="2"><v>'+v+'</v></c>':'<c r="'+addr+'" s="'+(i===1||i===3?1:0)+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>'}).join('')+'</row>'
+ put('xl/styles.xml','<styleSheet xmlns="'+x+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="12"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF11545D"/><bgColor indexed="64"/></patternFill></fill>'+pp28.colors.map(a=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+a[2]+'"/><bgColor indexed="64"/></patternFill></fill>').join('')+'</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12">'+[0,1,2].map(i=>'<xf xfId="0" fontId="'+(i===1?1:0)+'" fillId="'+(i===1?2:0)+'" borderId="0" numFmtId="'+(i===2?4:0)+'" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>').join('')+''+pp28.colors.map((a,i)=>'<xf xfId="0" numFmtId="0" fontId="0" borderId="0" fillId="'+(3+i)+'" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>').join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>','spreadsheetml.styles')
+ const row=(r,i)=>'<row r="'+i+'">'+r.map((v,j)=>{let addr='ABCDEFGH'[j]+i;return typeof v==='number'?'<c r="'+addr+'" s="2"><v>'+v+'</v></c>':'<c r="'+addr+'" s="'+(i===1||i===3?1:i>3&&j===5&&pp28.tone(pp28.label(r))>=0?3+pp28.tone(pp28.label(r)):0)+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v)+'</t></is></c>'}).join('')+'</row>'
  put('xl/worksheets/sheet1.xml','<worksheet xmlns="'+x+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+[15,24,17,24,22,20,18,74].map((n,j)=>'<col min="'+(j+1)+'" max="'+(j+1)+'" width="'+n+'" customWidth="1"/>').join('')+'</cols><sheetData>'+row(['PeoplePro · '+title+' · Confidential'],1)+row([sub],2)+row(titles,3)+rows.map((r,i)=>row(r,i+4)).join('')+'</sheetData><autoFilter ref="A3:H'+(rows.length+3)+'"/><mergeCells count="2"><mergeCell ref="A1:H1"/><mergeCell ref="A2:H2"/></mergeCells><pageSetup orientation="landscape"/></worksheet>','spreadsheetml.worksheet')
  }
  put('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+types+'</Types>')
@@ -265,7 +268,7 @@ async function pdf(rows,title,sub){
  return new Blob(parts,{type:'application/pdf'})}
 async function download(i){
  if(!shown.length||loading||exporting||warning.textContent)return
- let rows=shown.slice(),title=kind.value,sub=text19(scope,dep.value,unit.value,status.value,search.value.slice(0,90),rows.length+' records',total19(),stamp),ext=['xlsx','pdf','docx'][i]
+ let rows=shown.slice(),title=kind.value,sub=text19(scope,dep.value,unit.value,status.value,hue.value&&pp28.colors[+hue.value][0],search.value.slice(0,90),rows.length+' records',total19(),stamp),ext=['xlsx','pdf','docx'][i]
  exporting=true;render19();info.textContent='Preparing '+ext.toUpperCase()+'…'
  try{
  let file=i===1?await pdf(rows,title,sub):new Blob([office(i===2,rows,title,sub)],{type:'application/vnd.openxmlformats-officedocument.'+(i===2?'wordprocessingml.document':'spreadsheetml.sheet')})
