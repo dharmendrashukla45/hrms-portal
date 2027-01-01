@@ -159,13 +159,13 @@ async function load(){
  if(r.date<a||r.date>b)continue
  let f=r.status==='Present'?[!r.clockIn&&!r.clockOut?'Status only':!r.clockIn?'Missing IN':!r.clockOut?'Missing OUT':''].filter(Boolean):[],shift=''
  if(source.revision===rev)[shift,f]=policy13.flags(r)
- let detail=text19(shift&&'Shift '+shift,'IN '+(r.clockIn||'—'),'OUT '+(r.clockOut||'—'),length7(r),f.join(', '))
+ let detail=text19(r.leaveId?sessions29.label((p.leaves||[]).find(l=>l.id===r.leaveId)?.kind):'',r.otherPresent29?'Other half present':'',shift&&'Shift '+shift,'IN '+(r.clockIn||'—'),'OUT '+(r.clockOut||'—'),length7(r),f.join(', '))
  record(r.date,'Attendance',r.employeeId,r.status,detail)
  if(f.length)record(r.date,'Punch exceptions',r.employeeId,f.join(', '),detail)}
  if(source.revision!==rev&&k==='Punch exceptions')errors.push('Shift checks need a fresh admin login. Punch times are current')
  if(source.revision!==rev&&wanted('Attendance'))stampWarning=' · Reopen admin to include shift-policy flags.'
  let ids=new Set()
- for(let l of p.leaves||[]){ids.add(l.id);record(l.start,'Leave',l.employeeId,l.status,text19(l.kind,'Through '+l.end,l.policyException),'','',l.end)}
+ for(let l of p.leaves||[]){ids.add(l.id);record(l.start,'Leave',l.employeeId,l.status,text19(sessions29.label(l.kind),'Through '+l.end,l.policyException),'','',l.end)}
  for(let t of p.tasks)record(t.due,'HR tasks','',t.status,text19(t.title,t.owner,t.priority))
  for(let r of p.runLog||[])for(let x of r.rows)record(r.month,'Payroll archive',x[0],'Archived',text19('Paid days '+x[2],'Earned '+x[3],'PF '+x[4],'ESIC '+x[5],'Other deductions '+x[6],x[8]),x[7],x[1])
  for(let r of p.increaseLog||[])record(r.month,'Increment',r.id,'Revised',text19('Revised basic',r.ref),r.basic)
@@ -181,7 +181,7 @@ async function load(){
  for(let r of p.routeLog||[])record(r.month,'Approval routing',code(r.uid),r.manager?'Assigned':'Cleared',text19(code(r.manager),code(r.hod)))
  if(wanted('Leave')||wanted('ESS publications'))await attempt('ESS leave and publications',async()=>{
  for(let r of await pages19('pp_ess?select=id,staff,kind,since,until_day,decision&order=id')){
- if(r.until_day){if(!ids.has(r.id))record(r.since,'Leave',code(r.staff),r.decision,r.kind+' through '+r.until_day,'',name(r.staff),r.until_day)}
+ if(r.until_day){if(!ids.has(r.id))record(r.since,'Leave',code(r.staff),r.decision,sessions29.label(r.kind)+' through '+r.until_day,'',name(r.staff),r.until_day)}
  else record(r.since.slice(0,7),'ESS publications',code(r.staff),'Published',r.kind,'',name(r.staff))}})
  if(wanted('ESS requests')||wanted('ESS publications'))await attempt('Employee services',async()=>{
  for(let r of await pages19('pp_desk?select=id,staff,kind,day,stage,manager,hod,note,reply,trail&order=id')){

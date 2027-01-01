@@ -39,7 +39,7 @@ if(rows.length!==1||rows[0].revision!==rev+1)throw Error()
 rev++;$('sync').textContent='Saved · '+new Date().toLocaleTimeString()}
 catch{alert('Save not confirmed. Sign in again and check the latest records before retrying.');location.reload()}
 finally{$('work').inert=false}}
-function valid(x){return x&&(!Object.hasOwn(x,'opening26')||Array.isArray(x.opening26)&&x.opening26.every(r=>r&&typeof r.id==='string'&&typeof r.at==='string'&&typeof r.ref==='string'&&typeof r.year==='string'&&['SL','CL','EL','PL'].includes(r.kind)&&Number.isFinite(r.days)&&r.days>=0&&r.days<=9999))&&loans23.valid(x)&&(!Object.hasOwn(x,'rules20')||Array.isArray(x.rules20)&&x.rules20.every(r=>r&&validDate(r.from)&&['on','off'].includes(r.enabled)&&['off','flag'].includes(r.sandwich)&&Number.isInteger(r.window)&&r.window>=0&&r.window<=240&&Number.isInteger(r.ot)&&r.ot>=0&&r.ot<=720))&&code15.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
+function valid(x){return x&&(!Object.hasOwn(x,'opening26')||Array.isArray(x.opening26)&&x.opening26.every(r=>r&&typeof r.id==='string'&&typeof r.at==='string'&&typeof r.ref==='string'&&typeof r.year==='string'&&['SL','CL','EL','PL','CO'].includes(r.kind)&&Number.isFinite(r.days)&&r.days>=0&&r.days<=9999))&&loans23.valid(x)&&(!Object.hasOwn(x,'rules20')||Array.isArray(x.rules20)&&x.rules20.every(r=>r&&validDate(r.from)&&['on','off'].includes(r.enabled)&&['off','flag'].includes(r.sandwich)&&Number.isInteger(r.window)&&r.window>=0&&r.window<=240&&Number.isInteger(r.ot)&&r.ot>=0&&r.ot<=720))&&code15.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
 add(document.head,`<style>
 body{background:#f4f7fa;color:#132f42}header{padding:16px max(5%,calc(50% - 576px));border:0}header strong{letter-spacing:-1px}header strong:before{content:'DS';display:inline-grid;place-items:center;background:#94e7ce;color:#123849;border-radius:10px;font-size:16px;width:38px;height:38px;margin-right:12px}header small{display:none}
 body:has(#work:not([hidden])) header+.wrap{display:none}
@@ -298,7 +298,7 @@ for(let [k,label,path] of ops){
 add(document.head,'<style>.tabs{max-height:95vh;overflow:auto}.opsNote{font-size:14px;color:#526777;line-height:1.6}.opsSum{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0;color:#10695f;font-weight:650}.opsScroll{overflow:auto;max-height:440px}.opsScroll th{position:sticky;top:0}.opsScroll td{white-space:nowrap;max-width:none}.opsScroll button{margin:3px}#salary input{max-width:200px}#payBody input{width:78px}#payBody input:invalid{border:2px solid #bb352f}@media(max-width:970px){.tabs{max-height:none}}</style>')
 add($('work'),`
 <section id="leaves" hidden><small class="eyebrow">Time off</small><h1>Leave register</h1>
-<div class="panel"><form id="leaveEntry"><label>Employee<select required id="leaveEmp" name="employeeId"></select></label><label>Type<select name="kind"><option>CL</option><option>SL</option><option>EL</option><option>PL</option><option>Unpaid</option></select></label><label>From<input required name="start" type="date"></label><label>Through<input required name="end" type="date"></label><button class="primary">Add request</button></form>
+<div class="panel"><form id="leaveEntry"><label>Employee<select required id="leaveEmp" name="employeeId"></select></label><label>Type<select name="kind"><option>CL</option><option>SL</option><option>PL</option><option value="CO">CO (Comp off)</option><option value="OD">OD (On duty)</option><option>Unpaid</option></select></label><label>From<input required name="start" type="date"></label><label>Through<input required name="end" type="date"></label><button class="primary">Add request</button></form>
 <p class="opsNote">Owner entry · Full calendar days, including weekends, up to 90 days. Approval marks Leave only on unmarked dates. Cancel an approval here to release its dates. Approved paid days reduce the annual balance. Cancel to restore days.</p></div>
 <div class="panel"><div id="leaveSum" class="opsSum"></div><div class="opsScroll"><table><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Review</th></tr></thead><tbody id="leaveBody"></tbody></table></div></div></section>
 <section id="punch" hidden><small class="eyebrow">Attendance</small><h1>Biometric punch import</h1>
@@ -307,7 +307,7 @@ add($('work'),`
 <p id="punchMsg" role="status"></p><div class="opsScroll"><table><thead><tr><th>Employee ID</th><th>Date</th><th>In</th><th>Out</th><th>Elapsed</th><th>Result</th></tr></thead><tbody id="punchBody"></tbody></table></div><p class="opsNote">Each valid row will mark Present. Existing attendance is protected. Resolve all errors before importing.</p><button id="commitPunch" class="primary" disabled>Import punches</button> <button id="discardPunch" class="secondary">Clear</button></div></section>
 <section id="salary" hidden><small class="eyebrow">Planning only · INR</small><h1>Monthly payroll preview</h1>
 <div class="panel"><div class="toolbar"><label>Salary month<input type="month" id="payMonth" required></label><button class="secondary" id="payExport">↓ Export draft CSV</button></div>
-<p class="notice">For testing only. Active employees with a joining date in or before this month. Paid days start with Present, Holiday and Weekly Off entries plus approved CL, SL and EL. Review unmarked days and manually entered leave before using a draft.</p>
+<p class="notice">For testing only. Active employees with a joining date in or before this month. Paid days start with Present, Holiday and Weekly Off entries plus approved CL, SL, PL, CO and OD. Review unmarked days and manually entered leave before using a draft.</p>
 <p class="opsNote">Gross = current monthly earnings × paid days ÷ calendar days. Employee Master deductions apply unless adjusted in PF / ESIC. Select PF / ESIC per employee to estimate contributions. No new deduction until you apply settings. Verify the proposed rates and remove duplicates. No payments or statutory filing. Draft settings reset on month change, data update or sign-out.</p>
 <div id="paySum" class="opsSum"></div><div class="opsScroll"><table><thead><tr><th>Employee</th><th>Unmarked</th><th>Leave to review</th><th>Paid days</th><th>Actions</th><th>Monthly gross</th><th>Earned gross</th><th>Deductions</th><th>Net draft</th><th>Employee share</th></tr></thead><tbody id="payBody"></tbody></table></div></div></section>`)
 $('payMonth').value=today().slice(0,7)
@@ -316,7 +316,7 @@ const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))
 const duration=r=>(Date.parse(r.end)-Date.parse(r.start))/86400000+1
 const hits=(r,a)=>r.employeeId===a.employeeId&&r.start<=a.date&&r.end>=a.date
 const leave26=(()=>{
-const kinds=['SL','CL','PL','EL']
+const kinds=['SL','CL','PL','CO']
 const panel=document.createElement('div')
 panel.className='panel'
 $('leaveSum').parentElement.before(panel)
@@ -325,18 +325,18 @@ panel.innerHTML=`<h2>Leave balance · days</h2>
 <div class="filters"><label>Calendar year<input id="year26" type="number" min="1900" max="2200"></label><button id="csv26" class="secondary">Balance CSV</button></div>
 <div class="opsScroll"><table><thead><tr><th>Type</th><th>Opening</th><th>Posted</th><th>Approved</th><th>Remaining</th></tr></thead><tbody id="rows26"></tbody></table></div>
 <p id="note26" role="status"></p>
-<details><summary>Set or correct opening days</summary><form id="open26"><label>Type<select id="kind26"><option>SL</option><option>CL</option><option>PL</option><option>EL</option></select></label><label>Opening days<input id="days26" type="number" min="0" max="9999" step="0.01" required></label><label>Approval reference<input id="ref26" maxlength="100" required></label><button class="primary">Save opening</button></form><p id="history26"></p></details>
-<p class="opsNote">Enter the verified opening before this year’s credits and use. EL and PL are separate. EL has no monthly grade credits. ESS shows the last published balance.</p>`
+<details><summary>Set or correct opening days</summary><form id="open26"><label>Type<select id="kind26"><option>SL</option><option>CL</option><option>PL</option><option>CO</option></select></label><label>Opening days<input id="days26" type="number" min="0" max="9999" step="0.01" required></label><label>Approval reference<input id="ref26" maxlength="100" required></label><button class="primary">Save opening</button></form><p id="history26"></p></details>
+<p class="opsNote">Enter the verified opening before this year’s credits and use. PL includes historical EL usage. Enter verified CO credits in the opening. OD does not reduce leave.</p>`
 const year=$('year26'),emp=$('leaveEmp')
 year.value=today().slice(0,4)
-const opening=(id,y,k)=>(data.opening26||[]).findLast(x=>x.id===id&&x.year===y&&x.kind===k)
+const opening=(id,y,k)=>(data.opening26||[]).findLast(x=>x.id===id&&x.year===y&&sessions29.base(x.kind)===k)
 const round=n=>Math.round(n*100)/100
 function values(id,y,k){
  const base=opening(id,y,k)?.days
  const i=kinds.indexOf(k)
  const earned=i===3?0:round((data.creditLog||[]).filter(x=>x.id===id&&x.month.slice(0,4)===y).reduce((n,x)=>n+x.rates[i],0))
  const from=y+'-01-01',to=y+'-12-31'
- const used=leaveList().filter(x=>x.employeeId===id&&x.kind===k&&x.status==='Approved'&&x.start<=to&&x.end>=from).reduce((n,x)=>n+duration({start:x.start<from?from:x.start,end:x.end>to?to:x.end}),0)
+ const used=leaveList().filter(x=>x.employeeId===id&&sessions29.base(x.kind)===k&&x.status==='Approved'&&x.start<=to&&x.end>=from).reduce((n,x)=>n+sessions29.units(x.kind)*duration({start:x.start<from?from:x.start,end:x.end>to?to:x.end}),0)
  return [k,base??'Not set',earned,used,base==null?'Verify opening':round(base+earned-used)]
 }
 function draw(){
@@ -365,12 +365,12 @@ $('open26').onsubmit=async e=>{
 function check(items){
  const totals=new Map()
  for(const l of items){
- if(l.kind==='Unpaid')continue
- if(!kinds.includes(l.kind))return 'Unknown paid leave type'
+ if(['Unpaid','OD'].includes(sessions29.base(l.kind)))continue
+ if(!kinds.includes(sessions29.base(l.kind)))return 'Unknown paid leave type'
  for(let i=0;i<duration(l);i++){
  const y=new Date(Date.parse(l.start)+86400000*i).toISOString().slice(0,4)
- const key=JSON.stringify([l.employeeId,y,l.kind])
- totals.set(key,(totals.get(key)||0)+1)
+ const key=JSON.stringify([l.employeeId,y,sessions29.base(l.kind)])
+ totals.set(key,(totals.get(key)||0)+sessions29.units(l.kind))
  }}
  for(const [key,count] of totals){
  const [id,y,k]=JSON.parse(key),left=values(id,y,k)[4]
@@ -393,12 +393,14 @@ async function review(r,status,quick=false){
  }
  if(!confirm('Set leave for '+r.employeeId+' to '+status+'?'))return
  if(status==='Approved')for(let i=0;i<duration(r);i++)data.attendance.push({employeeId:r.employeeId,date:new Date(Date.parse(r.start)+86400000*i).toISOString().slice(0,10),status:'Leave',leaveId:r.id})
+ if(status==='Cancelled'&&data.attendance.some(a=>a.leaveId===r.id&&a.otherPresent29))return alert('Review and undo other-half attendance before cancelling.')
  if(status==='Cancelled')data.attendance=data.attendance.filter(a=>!(a.leaveId===r.id&&hits(r,a)&&a.status==='Leave'))
  if(status==='Approved'&&policy13.leave(r))r.policyException=policy13.leave(r)
  if(quick&&!leaveList().includes(r))(data.leaves??=[]).push(r)
  r.status=status;let previous=rev;await save();render();return rev===previous+1}
+const lf29=$('leaveEntry').elements, pick29=sessions29.setup($('leaveEntry'),lf29.kind,lf29.start,lf29.end)
 $('leaveEntry').onsubmit=ev=>{
- ev.preventDefault();let r=fields(ev.target),e=who(r.employeeId)
+ ev.preventDefault();let kind29=pick29(),r=fields(ev.target),e=who(r.employeeId);r.kind=kind29;if(!sessions29.valid(r.kind,r.start,r.end))return alert('Check session and date.')
  if(!e||!active(e)||r.start<e.doj||duration(r)<1||duration(r)>90)return alert('Choose 1–90 days from the joining date onwards.')
  if(leaveList().some(x=>['Pending','Approved'].includes(x.status)&&x.employeeId===r.employeeId&&r.start<=x.end&&x.start<=r.end))return alert('Leave overlaps an existing request.')
  ;(data.leaves??=[]).push({...r,id:crypto.randomUUID(),status:'Pending'});ev.target.reset();save();render()}
@@ -410,7 +412,7 @@ function refreshOps(){
  $('leaveSum').textContent=['Pending','Approved','Declined','Cancelled'].map(k=>k+' '+leaveList().filter(r=>r.status===k).length).join('   ·   ')
  for(let r of [...leaveList()].reverse()){
  let row=$('leaveBody').insertRow()
- for(let v of [r.employeeId+' · '+(who(r.employeeId)?.name||''),r.kind,r.start+' / '+r.end,duration(r),r.status+(r.policyException?" · Exception: "+r.policyException:r.status==="Pending"&&policy13.leave(r)?" · "+policy13.leave(r):"")])td(row,v)
+ for(let v of [r.employeeId+' · '+(who(r.employeeId)?.name||''),sessions29.label(r.kind),r.start+' / '+r.end,duration(r)*sessions29.units(r.kind),r.status+(r.policyException?" · Exception: "+r.policyException:r.status==="Pending"&&policy13.leave(r)?" · "+policy13.leave(r):"")])td(row,v)
  let statusCell=row.cells[4];pp28.paint(statusCell,r.status);statusCell.prepend((statusCell.dataset.mark28||'')+' ')
  let cell=row.insertCell()
  for(let [title,k] of r.status==='Pending'?[['Approve','Approved'],['Decline','Declined']]:r.status==='Approved'?[['Cancel','Cancelled']]:[]){
@@ -467,12 +469,16 @@ function payrollView(){
  monthNow=month;draftVersion=rev;draft=[];$('payBody').replaceChildren();$('payExport').disabled=true
  if(!validDate(month+'-01')){$('paySum').textContent='Select a month';return}
  let days=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate(),last=month+'-'+days
- let paidLeave=new Set(leaveList().filter(r=>r.status==='Approved'&&['CL','SL','EL','PL'].includes(r.kind)).map(r=>r.id))
+ let paidLeave=new Map(leaveList().filter(r=>r.status==='Approved').map(r=>[r.id,r.kind]))
  for(let original of data.employees.filter(e=>active(e)&&e.doj<=last)){
  let e=code15.pay(original,month)
  let log=data.attendance.filter(a=>a.employeeId===e.id&&a.date.startsWith(month+'-')&&a.date>=e.doj)
- let eligible=days-(e.doj.startsWith(month)?Number(e.doj.slice(-2))-1:0),paid=log.filter(a=>['Present','Holiday','Weekly Off'].includes(a.status)||a.status==='Leave'&&paidLeave.has(a.leaveId)).length
- let unmarked=eligible-log.length,manual=log.filter(a=>a.status==='Leave'&&!a.leaveId).length
+ let eligible=days-(e.doj.startsWith(month)?Number(e.doj.slice(-2))-1:0),paid=log.reduce((sum,a)=>{
+ const k=paidLeave.get(a.leaveId)
+ if(k)return sum+(['CL','SL','PL','CO','OD'].includes(sessions29.base(k))?sessions29.units(k):0)+(a.otherPresent29&&sessions29.half(k)?.5:0)
+ return sum+Number(['Present','Holiday','Weekly Off'].includes(a.status))
+ },0)
+ let unmarked=eligible-log.length+log.filter(a=>sessions29.half(paidLeave.get(a.leaveId))&&!a.otherPresent29).length*.5,manual=log.filter(a=>a.status==='Leave'&&!a.leaveId).length
  let row=$('payBody').insertRow(),salary=k=>Math.round(Number(e[k]||0)*100),monthly=['basic','hra','other','da'].reduce((sum,k)=>sum+salary(k),0),ded=salary('deductions')
  td(row,e.id+' · '+e.name);td(row,unmarked);td(row,manual)
  let issues=log.filter(a=>policy13.flags(a)[1].length).length
@@ -674,7 +680,14 @@ function showRow7(a){
  let tr=$('attRows').insertRow(),emp=who(a.employeeId)
  ;[a.date,emp?emp.name+' · '+emp.id:a.employeeId,a.status,a.clockIn||'—',a.clockOut?.replace('+1',' (+1 day)')||'—',length7(a)].forEach((v,i)=>{let c=td(tr,v);if(i===2){let k=pp28.attendance(a.status,a.clockIn,a.clockOut,policy13.flags(a)[1].some(f=>f.startsWith('Late ')));if(pp28.tone(a.status)>=0){c.textContent='';pp28.chip(c,a.status)}if(k!==a.status)pp28.chip(c,k)}if(i>=2)c.dataset.label=labels7[i]})
  if(emp&&active(emp)&&!a.leaveId)btn(tr,'Edit',()=>{attDay.value=a.date;empPick.value=a.employeeId;load7();daily.scrollIntoView({block:'start'})})
- else td(tr,a.leaveId?'Leave':'—')
+ else {
+ const l=a.leaveId&&leaveList().find(l=>l.id===a.leaveId)
+ td(tr,l?sessions29.label(l.kind):'—')
+ if(l&&sessions29.half(l.kind))btn(tr,a.otherPresent29?'Other half present · undo':'Mark other half present',async()=>{
+ if(code15.guard(a.date)||!confirm(a.employeeId+' '+a.date+' · '+l.kind+' · '+(a.otherPresent29?'Remove':'Confirm')+' attendance for the other half?'))return
+ a.otherPresent29=!a.otherPresent29;await save();render()
+ })
+ }
  btn(tr,'Delete',()=>{if(code15.guard(a.date))return;if(a.leaveId)return alert('Cancel the leave approval in Leave first.');if(!confirm('Delete this attendance entry?'))return;data.attendance=data.attendance.filter(x=>x!==a);save();render()})}
 daily.onsubmit=ev=>{
  ev.preventDefault()
@@ -879,7 +892,7 @@ async function load(){
  for(let x of pending){
  let s=links.find(y=>y.uid===x.staff);if(!s)continue
  let row=document.createElement('p')
- row.textContent=[s.emp,s.full_name,x.kind,x.since,x.until_day].join(' · ')+' '
+ row.textContent=[s.emp,s.full_name,sessions29.label(x.kind),x.since,x.until_day].join(' · ')+' '
  button(row,'Review in Leave',async()=>{
  let e=who(s.emp)
  if(!e||!active(e)||((e.email||'').trim().toLowerCase()!==s.email && !(!e.email?.trim()&&s.email.endsWith('@peoplepro.invalid'))))throw Error()
@@ -906,7 +919,7 @@ async function publish(kind){
  content=await new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(f)})
  label=f.name
  }else{
- let rows=data.attendance.filter(a=>a.employeeId===e.id&&a.date.startsWith(m+'-')).map(a=>[a.date,a.status,a.clockIn||'',a.clockOut||'']).sort()
+ let rows=data.attendance.filter(a=>a.employeeId===e.id&&a.date.startsWith(m+'-')).map(a=>[a.date,a.status,a.clockIn||'',a.clockOut||'',a.leaveId?(sessions29.label(leaveList().find(l=>l.id===a.leaveId)?.kind)||'Leave')+(a.otherPresent29?' + Present':''):'']).sort()
  if(!rows.length){info.textContent='No attendance for this month.';return}
  content=JSON.stringify(rows);label=rows.length+' attendance entries'}
  let prior=records.find(x=>x.staff===s.uid&&x.kind===kind&&x.since===m+'-01')
@@ -1131,6 +1144,7 @@ nav('policies').onclick=()=>{
  $('pMonth').value=today().slice(0,7);$('pStart').value=today()
  lists();fill(data.policyDraft||at(today())||blank);window.scrollTo(0,0)}
 function leave(r){
+ r={...r,kind:sessions29.base(r.kind)}
  let v=at(r.start);if(!v)return ''
  let a=v.rules,g=v.grades.find(x=>x[0]===roster(r.employeeId,r.start)?.grade),d=who(r.employeeId)?.doj
  if(['PL','SL','CL'].includes(r.kind)&&a[5]&&(Date.parse(today())-Date.parse(r.start))/86400000>a[5])return 'Backdate exceeds '+a[5]+' days'
@@ -1361,7 +1375,7 @@ function credits(){
  $('ledger14').onclick=()=>{let year=m().slice(0,4),out=[['Employee','Period','Type','Credited','Approved use','Movement (excludes opening)']]
  for(let id of ids)for(let [i,k] of kinds.entries()){
  let earned=list('creditLog').filter(r=>r.id===id&&r.month.startsWith(year)&&r.month<=m()).reduce((a,b)=>a+b.rates[i],0)
- let used=leaveList().filter(r=>r.employeeId===id&&r.status==='Approved'&&r.kind===k&&r.end>=year+'-01-01'&&r.start<=end).reduce((a,r)=>a+duration({start:r.start<year+'-01-01'?year+'-01-01':r.start,end:r.end>end?end:r.end}),0)
+ let used=leaveList().filter(r=>r.employeeId===id&&r.status==='Approved'&&sessions29.base(r.kind)===k&&r.end>=year+'-01-01'&&r.start<=end).reduce((a,r)=>a+sessions29.units(r.kind)*duration({start:r.start<year+'-01-01'?year+'-01-01':r.start,end:r.end>end?end:r.end}),0)
  out.push([id,m(),k,earned,used,earned-used])}csvOut('Leave-YTD-'+m(),out)}}
 function diff(){
  let e=who(staff()),a=e&&Number(pay(e,m()).basic||0),b=$('basic14').valueAsNumber
@@ -1451,7 +1465,7 @@ async function batch(){
  if(busy||!selected.size)return
  const picks=[...selected],ls=picks.map(x=>x.l).filter(Boolean)
  if(picks.some(x=>!queue.includes(x)||x.route||x.wait))return alert('Refresh the inbox.')
- const lines=picks.map(x=>x.s.emp+' · '+x.s.full_name+' · '+(x.l?x.l.kind+' '+x.l.start+' to '+x.l.end:x.kind+' '+x.day+' '+x.r.note.slice(0,100)))
+ const lines=picks.map(x=>x.s.emp+' · '+x.s.full_name+' · '+(x.l?sessions29.label(x.l.kind)+' '+x.l.start+' to '+x.l.end:x.kind+' '+x.day+' '+x.r.note.slice(0,100)))
  const additions=[]
  if(ls.length){
  for(const l of ls){
@@ -1556,7 +1570,7 @@ function draw(){
  let row=node(out,'article',''),title=s.emp+' · '+s.full_name+' · '+kind+' · '+day
  node(row,'span',kind+' · '+day+(l?' to '+l.end:''),'pill')
  node(row,'h3',s.emp+' · '+s.full_name)
- node(row,'p',l?l.kind+' leave':r.note)
+ node(row,'p',l?sessions29.label(l.kind)+' · '+duration(l)*sessions29.units(l.kind)+' day(s)':r.note)
  if(tip)node(row,'p',tip,'muted')
  pp28.chip(row,r?r.stage:'Pending');if(r)pp28.timeline(row,r)
  if(wait){node(row,'p','Waiting for '+r.stage+' · '+wait);continue}

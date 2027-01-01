@@ -81,16 +81,17 @@ function startEss(uid){
  link.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));link.download='Payslip-'+r.since.slice(0,7)+'.pdf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
  }catch{msg.textContent='PDF unavailable. Refresh records.'}finally{b.disabled=false}}
  slips.append(b)
- }else{line(history,[r.kind,r.since+' to '+r.until_day].join(' · '));pp28.chip(history.lastElementChild,r.decision)}}
+ }else{line(history,[sessions29.label(r.kind),r.since+' to '+r.until_day].join(' · '));pp28.chip(history.lastElementChild,r.decision)}}
  if(slips.hidden)slips.previousElementSibling.hidden=true
  if(!slips.childNodes.length)line(slips,'No payslips published.')
  if(!history.childNodes.length)line(history,'No requests yet.')
  }catch{slips.textContent=history.textContent='Records unavailable. Refresh to retry.'}}
  el('reloadEss').onclick=refresh
+ const selection=sessions29.setup(el('apply'),el('kind'),el('since'),el('until'))
  el('apply').onsubmit=async ev=>{
  ev.preventDefault()
- let since=el('since').value,until_day=el('until').value,kind=el('kind').value,b=ev.target.querySelector('button')
- if(since>until_day||Date.parse(until_day)-Date.parse(since)>=90*86400000){msg.textContent='Choose 1 to 90 days.';return}
+ let kind=selection(),since=el('since').value,until_day=el('until').value,b=ev.target.querySelector('button')
+ if(!sessions29.valid(kind,since,until_day)||since>until_day||Date.parse(until_day)-Date.parse(since)>=90*86400000){msg.textContent='Choose 1 to 90 days.';return}
  b.disabled=true
  try{
  let pending=await request(api+'?staff=eq.'+uid+'&decision=in.(Pending,Approved)&until_day=gte.'+since+'&since=lte.'+until_day+'&select=id')
@@ -139,8 +140,8 @@ function drawDays(m,rows){
  let date=m+'-'+String(i).padStart(2,'0'),r=rows.find(x=>x[0]===date),cell=document.createElement('i')
  cell.textContent=i;if(i===1)cell.style.gridColumnStart=new Date(date).getUTCDay()+1
  cal.append(cell);if(!r){if(rows.length&&date<=ist().slice(0,10)){pp28.paint(cell,'Unmarked');cell.setAttribute('aria-label',date+' Unmarked')}continue}
- let [d,status,a,b]=r;cell.className=status;cell.title=status
- let txt=d.slice(-2)+' · '+status,minutes=v=>Number(v.slice(0,2))*60+Number(v.slice(3,5))
+ let [d,status,a,b,detail]=r;cell.className=status;cell.title=status
+ let txt=d.slice(-2)+' · '+(detail||status),minutes=v=>Number(v.slice(0,2))*60+Number(v.slice(3,5))
  if(status==='Present')present++
  if(a&&!b)txt+=' · In '+a+' · Out pending'
  if(!a&&b)txt+=' · Out '+b+' · In pending'
@@ -208,7 +209,7 @@ if(p.apply_ok){
  heading.textContent=info.year+' · Leave balance in days'
  card.replaceChildren(heading)
  const summary=[]
- for(const {kind,opening,posted,used} of info.rows){
+ for(const {kind,opening,posted,used} of info.rows.filter(x=>x.kind!=="EL")){
  const days=opening===null?'Not set':Math.round((opening+posted-used)*100)/100
  if(opening!==null)summary.push(kind+' '+days)
  const entry=document.createElement('div');entry.className='entry'
@@ -281,3 +282,13 @@ if(p.apply_ok){
  el('reloadEss').onclick=()=>act(el('reloadEss'),async()=>{await base();await Promise.all([records(),sync27()])})
  records().catch(()=>notice.textContent='Updates unavailable. Refresh records.')
 }
+
+el('service').addEventListener('change',()=>{
+ if(el('service').value==='Outdoor duty'){
+ const day=el('when').value
+ el('kind').value='OD';el('kind').dispatchEvent(new Event('change'))
+ el('since').value=day;el('until').value=day
+ openTab('leave');el('kind').focus()
+ el('service').selectedIndex=0;swap13()
+ }
+})
