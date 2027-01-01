@@ -39,7 +39,7 @@ if(rows.length!==1||rows[0].revision!==rev+1)throw Error()
 rev++;$('sync').textContent='Saved · '+new Date().toLocaleTimeString()}
 catch{alert('Save not confirmed. Sign in again and check the latest records before retrying.');location.reload()}
 finally{$('work').inert=false}}
-function valid(x){return x&&loans23.valid(x)&&(!Object.hasOwn(x,'rules20')||Array.isArray(x.rules20)&&x.rules20.every(r=>r&&validDate(r.from)&&['on','off'].includes(r.enabled)&&['off','flag'].includes(r.sandwich)&&Number.isInteger(r.window)&&r.window>=0&&r.window<=240&&Number.isInteger(r.ot)&&r.ot>=0&&r.ot<=720))&&code15.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
+function valid(x){return x&&(!Object.hasOwn(x,'opening26')||Array.isArray(x.opening26)&&x.opening26.every(r=>r&&typeof r.id==='string'&&typeof r.at==='string'&&typeof r.ref==='string'&&typeof r.year==='string'&&['SL','CL','EL','PL'].includes(r.kind)&&Number.isFinite(r.days)&&r.days>=0&&r.days<=9999))&&loans23.valid(x)&&(!Object.hasOwn(x,'rules20')||Array.isArray(x.rules20)&&x.rules20.every(r=>r&&validDate(r.from)&&['on','off'].includes(r.enabled)&&['off','flag'].includes(r.sandwich)&&Number.isInteger(r.window)&&r.window>=0&&r.window<=240&&Number.isInteger(r.ot)&&r.ot>=0&&r.ot<=720))&&code15.valid(x)&&policy13.valid(x)&&(!x.policyDraft||policy13.valid({...x,policyHistory:[x.policyDraft]}))&&(!Object.hasOwn(x,'leaves')||Array.isArray(x.leaves)&&x.leaves.every(r=>r&&typeof r.id==='string'&&typeof r.employeeId==='string'&&validDate(r.start)&&validDate(r.end)&&duration(r)>=1&&duration(r)<=90))&&(!Object.hasOwn(x,'units')||(Array.isArray(x.units)&&x.units.every(u=>u&&['company','unit','code','type'].every(k=>typeof u[k]==='string'))))&&Array.isArray(x.employees)&&Array.isArray(x.attendance)&&Array.isArray(x.tasks)&&x.employees.length<10000&&x.attendance.length<100000&&x.tasks.length<10000}const $=id=>document.getElementById(id);const td=(tr,value)=>{let c=tr.insertCell();c.textContent=String(value??'');return c};const btn=(tr,label,fn)=>{let c=tr.insertCell(),b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;c.append(b)};const today=()=>{let d=new Date(Date.now()+19800000);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};$('attDate').value=today();document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!==b.dataset.tab);render()});const add=(el,html)=>el.insertAdjacentHTML('beforeend',html)
 add(document.head,`<style>
 body{background:#f4f7fa;color:#132f42}header{padding:16px max(5%,calc(50% - 576px));border:0}header strong{letter-spacing:-1px}header strong:before{content:'DS';display:inline-grid;place-items:center;background:#94e7ce;color:#123849;border-radius:10px;font-size:16px;width:38px;height:38px;margin-right:12px}header small{display:none}
 body:has(#work:not([hidden])) header+.wrap{display:none}
@@ -299,7 +299,7 @@ add(document.head,'<style>.tabs{max-height:95vh;overflow:auto}.opsNote{font-size
 add($('work'),`
 <section id="leaves" hidden><small class="eyebrow">Time off</small><h1>Leave register</h1>
 <div class="panel"><form id="leaveEntry"><label>Employee<select required id="leaveEmp" name="employeeId"></select></label><label>Type<select name="kind"><option>CL</option><option>SL</option><option>EL</option><option>PL</option><option>Unpaid</option></select></label><label>From<input required name="start" type="date"></label><label>Through<input required name="end" type="date"></label><button class="primary">Add request</button></form>
-<p class="opsNote">Owner entry · Full calendar days, including weekends, up to 90 days. Approval marks Leave only on unmarked dates. Cancel an approval here to release its dates. No automatic balance deductions.</p></div>
+<p class="opsNote">Owner entry · Full calendar days, including weekends, up to 90 days. Approval marks Leave only on unmarked dates. Cancel an approval here to release its dates. Approved paid days reduce the annual balance. Cancel to restore days.</p></div>
 <div class="panel"><div id="leaveSum" class="opsSum"></div><div class="opsScroll"><table><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Review</th></tr></thead><tbody id="leaveBody"></tbody></table></div></div></section>
 <section id="punch" hidden><small class="eyebrow">Attendance</small><h1>Biometric punch import</h1>
 <div class="panel"><button id="samplePunch" class="secondary">↓ CSV template</button><p class="opsNote">Use the daily summary exported from your machine. One line per employee per day. Keep the template headers. Enter dates as YYYY-MM-DD and times as HH:MM (24-hour IST). For night shifts use the shift start date and add +1 after the next-day out time, e.g. 22:00,06:00+1. Both times are required. No biometric images or identifiers beyond employee ID.</p>
@@ -315,11 +315,77 @@ const leaveList=()=>data.leaves||[],who=id=>data.employees.find(e=>e.id===id)
 const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
 const duration=r=>(Date.parse(r.end)-Date.parse(r.start))/86400000+1
 const hits=(r,a)=>r.employeeId===a.employeeId&&r.start<=a.date&&r.end>=a.date
+const leave26=(()=>{
+const kinds=['SL','CL','PL','EL']
+const panel=document.createElement('div')
+panel.className='panel'
+$('leaveSum').parentElement.before(panel)
+panel.innerHTML=`<h2>Leave balance · days</h2>
+<p>Choose the employee above. Opening on 1 January + posted credits − approved days in the selected calendar year. Future approvals reserve days. Cancellation releases them. Unpaid leave is excluded.</p>
+<div class="filters"><label>Calendar year<input id="year26" type="number" min="1900" max="2200"></label><button id="csv26" class="secondary">Balance CSV</button></div>
+<div class="opsScroll"><table><thead><tr><th>Type</th><th>Opening</th><th>Posted</th><th>Approved</th><th>Remaining</th></tr></thead><tbody id="rows26"></tbody></table></div>
+<p id="note26" role="status"></p>
+<details><summary>Set or correct opening days</summary><form id="open26"><label>Type<select id="kind26"><option>SL</option><option>CL</option><option>PL</option><option>EL</option></select></label><label>Opening days<input id="days26" type="number" min="0" max="9999" step="0.01" required></label><label>Approval reference<input id="ref26" maxlength="100" required></label><button class="primary">Save opening</button></form><p id="history26"></p></details>
+<p class="opsNote">Enter the verified opening before this year’s credits and use. EL and PL are separate. EL has no monthly grade credits. ESS shows the last published balance.</p>`
+const year=$('year26'),emp=$('leaveEmp')
+year.value=today().slice(0,4)
+const opening=(id,y,k)=>(data.opening26||[]).findLast(x=>x.id===id&&x.year===y&&x.kind===k)
+const round=n=>Math.round(n*100)/100
+function values(id,y,k){
+ const base=opening(id,y,k)?.days
+ const i=kinds.indexOf(k)
+ const earned=i===3?0:round((data.creditLog||[]).filter(x=>x.id===id&&x.month.slice(0,4)===y).reduce((n,x)=>n+x.rates[i],0))
+ const from=y+'-01-01',to=y+'-12-31'
+ const used=leaveList().filter(x=>x.employeeId===id&&x.kind===k&&x.status==='Approved'&&x.start<=to&&x.end>=from).reduce((n,x)=>n+duration({start:x.start<from?from:x.start,end:x.end>to?to:x.end}),0)
+ return [k,base??'Not set',earned,used,base==null?'Verify opening':round(base+earned-used)]
+}
+function draw(){
+ const y=year.value,id=emp.value
+ $('rows26').replaceChildren();$('history26').textContent=''
+ const ok=!!who(id)&&/^[0-9]{4}$/.test(y)&&year.checkValidity()
+ $('csv26').disabled=!ok
+ if(!ok){$('note26').textContent='Select an employee and a valid year.';return}
+ const rows=kinds.map(k=>values(id,y,k))
+ for(const a of rows){const row=$('rows26').insertRow();for(const v of a)td(row,v);if(a[4]<0)row.style.color='#ab3030'}
+ $('note26').textContent=id+' · '+y+(rows.some(a=>a[4]<0)?' · Negative balance. Review before further approvals.':'')
+ $('history26').textContent=(data.opening26||[]).filter(x=>x.id===id&&x.year===y).slice(-8).reverse().map(x=>x.kind+' '+x.days+' · '+x.ref+' · '+x.at.slice(0,10)).join(' / ')
+ $('csv26').onclick=()=>csvOut('Leave-balances-'+y,[['Employee','Year','Type','Opening','Posted','Approved','Remaining'],...rows.map(a=>[id,y,...a])])
+}
+emp.addEventListener('change',()=>{$('open26').reset();draw()})
+year.oninput=()=>{$('open26').reset();draw()}
+$('open26').onsubmit=async e=>{
+ e.preventDefault()
+ const id=emp.value,y=year.value,k=$('kind26').value,n=$('days26').valueAsNumber,ref=$('ref26').value.trim()
+ if(!who(id)||!/^[0-9]{4}$/.test(y)||!year.checkValidity()||!ref)return alert('Check employee, year and reference.')
+ if(code15.guard(y+'-01'))return
+ if(!confirm(id+' · '+y+' · '+k+' opening '+(opening(id,y,k)?.days??'not set')+' → '+n+' days. Save?'))return
+ ;(data.opening26??=[]).push({id,year:y,kind:k,days:n,ref,at:new Date().toISOString()})
+ await save();$('open26').reset();draw()
+}
+function check(items){
+ const totals=new Map()
+ for(const l of items){
+ if(l.kind==='Unpaid')continue
+ if(!kinds.includes(l.kind))return 'Unknown paid leave type'
+ for(let i=0;i<duration(l);i++){
+ const y=new Date(Date.parse(l.start)+86400000*i).toISOString().slice(0,4)
+ const key=JSON.stringify([l.employeeId,y,l.kind])
+ totals.set(key,(totals.get(key)||0)+1)
+ }}
+ for(const [key,count] of totals){
+ const [id,y,k]=JSON.parse(key),left=values(id,y,k)[4]
+ if(typeof left!=='number'||left<count)return id+' · '+y+' · '+k+' · '+left+' · requested '+count
+ }
+ return ''
+}
+return {draw,check}
+})()
 async function review(r,status,quick=false){
  if(['Approved','Cancelled'].includes(status)&&validDate(r.start)&&validDate(r.end))for(let i=0;i<Math.min(90,duration(r));i++)if(code15.guard(new Date(Date.parse(r.start)+86400000*i).toISOString()))return
  if(status==='Approved'){
  let e=who(r.employeeId)
  if(!e||!active(e)||e.doj>r.start||!validDate(r.start)||!validDate(r.end)||duration(r)>90||duration(r)<1)return alert('Check employee status and leave dates.')
+ const balanceWarning=leave26.check([r]);if(balanceWarning&&!confirm(balanceWarning+". Continue with individual approval after manual verification?"))return
  let warning=policy13.leave(r)
  if(warning&&!confirm(warning+'. Record an HR exception and continue?'))return
  if(data.attendance.some(a=>hits(r,a)))return alert('Attendance already exists in this period. Review it first.')
@@ -340,7 +406,7 @@ function refreshOps(){
  let sel=$('leaveEmp'),old=sel.value;sel.replaceChildren(new Option('Select employee',''))
  for(let e of data.employees.filter(active))sel.add(new Option(e.name+' · '+e.id,e.id))
  if(who(old)&&active(who(old)))sel.value=old
- $('leaveBody').replaceChildren()
+ leave26.draw();$('leaveBody').replaceChildren()
  $('leaveSum').textContent=['Pending','Approved','Declined','Cancelled'].map(k=>k+' '+leaveList().filter(r=>r.status===k).length).join('   ·   ')
  for(let r of [...leaveList()].reverse()){
  let row=$('leaveBody').insertRow()
@@ -1359,6 +1425,82 @@ add($('work'),`<section hidden id="approvals"><style>
 <div class="panel"><div class="filters"><input id="find16" type="search" placeholder="Employee code or name" aria-label="Employee code or name"><select id="type16" aria-label="Request type"><option value="">All requests</option><option>Miss Punch</option><option>Leave</option><option>Outdoor duty</option><option>Gate pass</option><option>Comp off</option><option>Other</option></select></div><div id="message16" role="status"></div><div id="list16"></div></div></section>`)
 const box=$('approvals'),out=$('list16'),msg=$('message16'),pending=['Submitted','Manager','HOD','HR','Final review']
 let queue=[],version=0,busy=false
+const strip=document.createElement('div')
+out.before(strip)
+const selected=new Set()
+function clearBatch(){
+ selected.clear();strip.replaceChildren()
+ const bar=node(strip,'div','','pp25')
+ const approve=node(bar,'button','Approve selected (0)','primary')
+ approve.id='approve26';approve.disabled=true;approve.onclick=batch
+ action(bar,'Clear',draw)
+ node(strip,'p','Select up to 10 eligible requests of one type. Check each entry before confirmation. Exceptions require individual review.','opsNote')
+}
+function offer(row,x){
+ const label=node(row,'label','')
+ const input=node(label,'input','');input.type='checkbox';input.style.width='auto';input.className='pick26'
+ node(label,'span',' Include in bulk approval')
+ input.onchange=()=>{
+ if(input.checked&&(selected.size>=10||[...selected].some(z=>z.kind!==x.kind))){input.checked=false;return alert('Choose up to 10 of one type at a time.')}
+ if(input.checked)selected.add(x);else selected.delete(x)
+ $('approve26').textContent='Approve selected ('+selected.size+')';$('approve26').disabled=!selected.size
+ }
+}
+async function batch(){
+ if(busy||!selected.size)return
+ const picks=[...selected],ls=picks.map(x=>x.l).filter(Boolean)
+ if(picks.some(x=>!queue.includes(x)||x.route||x.wait))return alert('Refresh the inbox.')
+ const lines=picks.map(x=>x.s.emp+' · '+x.s.full_name+' · '+(x.l?x.l.kind+' '+x.l.start+' to '+x.l.end:x.kind+' '+x.day+' '+x.r.note.slice(0,100)))
+ const additions=[]
+ if(ls.length){
+ for(const l of ls){
+ const e=who(l.employeeId)
+ if(!e||!active(e)||e.doj>l.start||e.exit&&e.exit<l.end||!validDate(l.start)||!validDate(l.end)||duration(l)<1||duration(l)>90||l.status!=='Pending'||policy13.leave(l))return alert('Review dates, status or policy individually for '+l.employeeId)
+ if([...leaveList(),...queue.map(z=>z.l).filter(Boolean)].some(a=>a!==l&&(a.id===l.id||a.employeeId===l.employeeId&&['Pending','Approved'].includes(a.status)&&a.start<=l.end&&a.end>=l.start))||data.attendance.some(a=>hits(l,a)))return alert('Overlap or attendance conflict for '+l.employeeId)
+ for(let i=0;i<duration(l);i++){
+ const date=new Date(Date.parse(l.start)+86400000*i).toISOString().slice(0,10)
+ if(code15.guard(date))return
+ additions.push({date,employeeId:l.employeeId,status:'Leave',leaveId:l.id})
+ }}
+ if(data.attendance.length+additions.length>=100000)return alert('Attendance limit reached.')
+ const warning=leave26.check(ls)
+ if(warning)return alert(warning+'. Check Leave → Leave balance before bulk approval.')
+ }else if(picks.some(x=>!eligiblePunch(x)||x.reply.value!== (x.r.reply||'')))return alert('Review this punch or custom reply individually.')
+ if(!confirm('Approve '+picks.length+' selected requests?\n'+lines.join('\n')+'\n'+(ls.length?'Attendance and paid leave balances will update.':'Active punch posting rules apply. Requests save individually.')))return
+ busy=true;$('work').inert=true
+ let done=0
+ try{
+ if(ls.length){
+ const remote=ls.filter(l=>!leaveList().includes(l))
+ if(remote.length){
+ const pendingRows=await pages('pp_ess?select=id,staff,kind,since,until_day&decision=eq.Pending&until_day=not.is.null&order=since,id')
+ if(remote.some(l=>!pendingRows.some(r=>r.id===l.id&&r.staff===picks.find(x=>x.l===l).s.uid&&r.kind===l.kind&&r.since===l.start&&r.until_day===l.end)))throw Error()
+ }
+ for(const l of ls){if(!leaveList().includes(l))(data.leaves??=[]).push(l);l.status='Approved'}
+ data.attendance.push(...additions)
+ const prior=rev;await save();if(rev!==prior+1)return
+ render();done=ls.length
+ }else{
+ for(const x of picks){
+ const r=x.r
+ const res=await request('/rest/v1/pp_desk?id=eq.'+encodeURIComponent(r.id)+'&stage=eq.'+encodeURIComponent(r.stage)+'&staff=eq.'+encodeURIComponent(r.staff)+'&kind=eq.Punch%20correction&day=eq.'+encodeURIComponent(r.day)+'&note=eq.'+encodeURIComponent(r.note),{stage:'Approved'},'PATCH')
+ if(res.length!==1||res[0].stage!=='Approved')throw Error()
+ done++
+ if(res[0].trail?.includes('Attendance posted ')){
+ const [latest]=await request(table+'?select=payload,revision')
+ if(latest.revision!==rev+1||!valid(latest.payload))throw Error()
+ data.attendance=latest.payload.attendance;rev++;draftVersion=-1;render()
+ }
+ }}
+ msg.textContent=done+' approved. Verify attendance and publish updated records as needed.'
+ await refresh(true)
+ }catch{msg.textContent=done+' of '+picks.length+' confirmed. Reload and verify before retrying.';out.replaceChildren();strip.replaceChildren()}
+ finally{busy=false;$('work').inert=false}
+}
+function eligiblePunch(x){
+ return x.kind==='Miss Punch'&&!x.route&&!x.wait&&['Submitted','HR','Final review'].includes(x.r.stage)&&validDate(x.day)&&x.day<=today()&&x.r.note.length<=500&&!code15.locked(x.day)&&who(x.s.emp)&&active(who(x.s.emp))&&!/over monthly|duplicate|future|exceed/i.test(x.tip||'')&&!queue.some(a=>a!==x&&a.kind===x.kind&&a.day===x.day&&a.s.emp===x.s.emp)
+}
+
 function node(parent,tag,text,cls=''){let n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n}
 function action(parent,label,fn,cls='secondary'){node(parent,'button',label,cls).onclick=fn}
 async function pages(path){
@@ -1378,7 +1520,7 @@ function punch(r,id){
 }
 async function refresh(keep=false){
  const seq=++version
- queue=[];if(!keep)msg.replaceChildren()
+ strip.replaceChildren();selected.clear();queue=[];if(!keep)msg.replaceChildren()
  out.replaceChildren();$('stats16').textContent='Checking…'
  try{
  const [staff,desk,ess]=await Promise.all([pages('pp_staff_v1?select=uid,emp,full_name,review_ok&enabled=eq.true&order=uid'),pages('pp_desk?select=id,staff,kind,day,note,stage,manager,hod,reply,created&stage=neq.Published&order=created.desc,id'),pages('pp_ess?select=id,staff,kind,since,until_day&decision=eq.Pending&until_day=not.is.null&order=since,id')])
@@ -1406,7 +1548,7 @@ async function refresh(keep=false){
 }
 function draw(){
  out.replaceChildren()
- const q=$('find16').value.toLowerCase().trim(),type=$('type16')
+ clearBatch();const q=$('find16').value.toLowerCase().trim(),type=$('type16')
  for(const x of queue){
  const {s,r,l,kind,day,wait,route,tip}=x
  if(!(s.emp+' '+s.full_name).toLowerCase().includes(q)||type.value&&type.value!==([...type.options].some(o=>o.value===kind)?kind:'Other'))continue
@@ -1418,17 +1560,19 @@ function draw(){
  if(wait){node(row,'p','Waiting for '+r.stage+' · '+wait);continue}
  if(r){
  node(row,'p',r.stage+' · Check attendance after approval. Miss Punch may post under active settings. Payroll stays unchanged.','muted')
- let reply=node(row,'input','');reply.placeholder='Optional reply to employee';reply.maxLength=500;reply.value=r.reply||''
+ let reply=node(row,'input','');reply.placeholder='Optional reply to employee';reply.maxLength=500;reply.value=r.reply||'';x.reply=reply;if(eligiblePunch(x))offer(row,x)
  if(route)action(row,'Route to Manager → HOD',()=>decide(x,'Manager',title,reply.value),'primary')
  else action(row,'Approve',()=>decide(x,'Approved',title,reply.value),'primary')
  action(row,'Decline',()=>decide(x,'Declined',title,reply.value))
- }else for(let status of ['Approved','Declined'])action(row,status==='Approved'?'Approve':'Decline',async()=>{
+ }else {offer(row,x);for(let status of ['Approved','Declined'])action(row,status==='Approved'?'Approve':'Decline',async()=>{
  if(busy)return
  if(status==='Approved'&&leaveList().some(a=>a.id!==l.id&&a.employeeId===s.emp&&['Pending','Approved'].includes(a.status)&&a.start<=l.end&&a.end>=l.start))return alert('Check overlapping leave first.')
  busy=true;box.inert=true
  try{if(await review(l,status,true)){msg.textContent=title+' · '+status;await refresh(true)}}finally{busy=false;box.inert=false}
  },status==='Approved'?'primary':'secondary')
  }
+ }
+ strip.hidden=!out.querySelector('.pick26')
  if(!out.children.length)node(out,'p',queue.length?'No matching requests.':'No pending requests.')
 }
 async function decide(x,stage,title,reply){
