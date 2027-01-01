@@ -108,11 +108,51 @@ async function load(){
  Array.from(tools.children).forEach((b,i)=>b.className=(view==='Requests')===(i===0)?'primary':'secondary')
  if(view==='Requests'){
  node(content,'p','Manager and HOD approvals forward to the next assigned level. HR makes the final decision. Check leave balances and local policy before approval.')
+ const choices=new Map()
+ const summary=node(content,'div')
+ const submit=btn(summary,'Review selected (0)',()=>run(async()=>{
+ const entries=[...choices.values()]
+ if(!entries.length||box.hidden)return
+ const step=entries[0].r.step
+ const text=entries.map(x=>x.title).join('\n')
+ if(!confirm(text+'\n\n'+(step==='HR'?'Confirm you checked balances, timing and policy. Approve':'Forward')+' '+entries.length+' as '+step+'? Decisions save separately.'))return
+ let done=0,stopped=false
+ try{
+ const current=await api('team',{period})
+ for(const {r} of entries){
+ if(box.hidden||get('profile').hidden||id!==seq||!current.requests.some(x=>['id','target','day','end','kind','step','note'].every(k=>x[k]===r[k])))throw Error()
+ await api('decide',{target:r.target,id:r.id,leave:!!r.end,step:r.step,accept:true})
+ done++
+ }
+ }catch{stopped=true}
+ body.replaceChildren()
+ if(!box.hidden){
+ notice(done+' of '+entries.length+' confirmed. '+(stopped?'Stopped. Check latest status before retrying.':'Check updated records.'))
+ await load()
+ }
+ }),'primary')
+ submit.disabled=true
+ const reset=btn(summary,'Clear selection',draw)
+ summary.hidden=true
+ function offer(c,r,title){
+ if(!r.id||!['Manager','HOD','HR'].includes(r.step)||!(r.end||r.kind==='Punch correction'))return
+ summary.hidden=false
+ const tick=check(c,'Include in batch')
+ tick.onchange=()=>{
+ const first=choices.values().next().value?.r
+ if(tick.checked&&(choices.size>=10||first&&(first.step!==r.step||first.kind!==r.kind))){
+ tick.checked=false;notice('Select up to 10 of the same type and review stage.');return}
+ if(tick.checked)choices.set(r.id,{r,title});else choices.delete(r.id)
+ submit.disabled=!choices.size
+ submit.textContent='Review selected ('+choices.size+')'
+ }
+ }
  if(!requests.length)node(content,'p','No requests waiting for you.')
  for(let r of requests){
  let e=people.find(x=>x.uid===r.target);if(!e)continue
  let title=e.emp+' · '+e.name+' · '+r.kind+' · '+r.day+(r.end?' to '+r.end:'')
  let c=item(content,title,r.step+' review\n'+(r.note||''))
+ offer(c,r,title)
  if(r.step==='HR'&&!r.end)node(c,'p','Check attendance after approval. Miss Punch posting requires active rules and attendance rights.')
  for(let accept of [true,false])btn(c,accept?'Approve':'Decline',()=>run(async()=>{
  if(!confirm(title+'\n'+(accept?'Approve':'Decline')+' as '+r.step+'?'))return

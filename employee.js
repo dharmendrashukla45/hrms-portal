@@ -187,13 +187,50 @@ if(p.apply_ok){
  async function file(r){
  let [row]=await request(deskApi+'?select=filedata&id=eq.'+r.id+'&staff=eq.'+uid)
  return row.filedata}
+ const card=document.createElement('div')
+ el('balances').before(card)
+ const label=document.createElement('h3')
+ label.textContent='Previously published by HR'
+ card.after(label)
+ let count27=0
+ async function sync27(){
+ const my=++count27
+ card.textContent='Checking annual leave…'
+ el('bal').textContent='…'
+ try{
+ const info=await request('/rest/v1/rpc/pp_balance27',{})
+ if(my!==count27)return
+ if(!info||!Array.isArray(info.rows)||info.rows.length!==4)throw Error()
+ const heading=document.createElement('h3')
+ heading.textContent=info.year+' · Leave balance in days'
+ card.replaceChildren(heading)
+ const summary=[]
+ for(const {kind,opening,posted,used} of info.rows){
+ const days=opening===null?'Not set':Math.round((opening+posted-used)*100)/100
+ if(opening!==null)summary.push(kind+' '+days)
+ const entry=document.createElement('div');entry.className='entry'
+ const title=document.createElement('strong')
+ title.textContent=kind+' · '+(opening===null?'Verify opening with HR':days+' remaining')
+ entry.append(title,document.createElement('br'),'Opening '+(opening??'–')+'  +  Credits '+posted+'  −  Approved '+used)
+ card.append(entry)
+ }
+ el('bal').textContent=summary.join(' · ')||'Check with HR'
+ const foot=document.createElement('p')
+ foot.textContent='Includes approved future leave. Unpaid leave is excluded.'
+ card.append(foot)
+ }catch{if(my===count27){el('bal').textContent='Unavailable';card.textContent='Balance unavailable. Refresh or contact HR.'}}
+ }
+ for(const b of document.querySelectorAll('[data-open="leave"],[data-open="home"]'))b.addEventListener('click',sync27)
+ const reload=document.createElement('button')
+ reload.type='button';reload.textContent='Refresh balance';reload.onclick=sync27;card.after(reload)
+ sync27()
  async function records(){
  let all=await request(deskApi+'?select=id,staff,kind,day,note,stage,manager,hod,reply,trail,created&order=created.desc')
  pubs=all.filter(x=>x.stage==='Published'&&x.staff===uid)
  let ids=['tickets','roster','news','bio','docs','balances']
  for(let id of ids)el(id).replaceChildren()
  el('avatar').hidden=true;el('initial').hidden=false
- el('bal').textContent=pubs.find(x=>x.kind==='Leave balance')?.note||'–'
+ label.hidden=!pubs.some(x=>['Leave balance','Comp off balance','Comp off used'].includes(x.kind))
  openCount=0
  for(let r of all){
  let mine=r.staff===uid,pub=r.stage==='Published',dest=!pub?'tickets':['Shift','Holiday','Weekly off'].includes(r.kind)?'roster':['Leave balance','Comp off balance','Comp off used'].includes(r.kind)?'balances':['Photo','Qualification','Experience','Personal details'].includes(r.kind)?'bio':['Appointment letter','Confirmation letter','Form 16','CTC','Increment'].includes(r.kind)?'docs':'news'
@@ -238,6 +275,6 @@ if(p.apply_ok){
  alert('Password changed. Sign in again.');end()
  }finally{e.target.reset()}})}
  let base=el('reloadEss').onclick
- el('reloadEss').onclick=()=>act(el('reloadEss'),async()=>{await base();await records()})
+ el('reloadEss').onclick=()=>act(el('reloadEss'),async()=>{await base();await Promise.all([records(),sync27()])})
  records().catch(()=>notice.textContent='Updates unavailable. Refresh records.')
 }
