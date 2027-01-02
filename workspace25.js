@@ -59,7 +59,7 @@ if(!menu||!id('sync'))return
 const tabs=new Map([...menu.querySelectorAll('[data-tab]')].map(b=>[b.dataset.tab,b]))
 if(!tabs.has('dashboard')||!tabs.has('employees'))return
 const groups=[
- ['People & organisation','companies','employees','bulk','recruit35','pms36'],
+ ['People & organisation','companies','employees','bulk','recruit35','pms36','training37'],
  ['Attendance & leave','attendance','punch','leaves','operations'],
  ['Payroll & benefits','salary','pay21','loans23','tax24','gratuity'],
  ['Access & approvals','accounts','roles17','jobs18'],
