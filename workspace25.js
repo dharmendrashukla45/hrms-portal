@@ -59,11 +59,11 @@ if(!menu||!id('sync'))return
 const tabs=new Map([...menu.querySelectorAll('[data-tab]')].map(b=>[b.dataset.tab,b]))
 if(!tabs.has('dashboard')||!tabs.has('employees'))return
 const groups=[
- ['People & organisation','companies','employees','bulk','recruit35','pms36','training37','lifecycle38'],
+ ['People & organisation','companies','employees','bulk','recruit35','pms36','training37','lifecycle38','talent41'],
  ['Attendance & leave','attendance','punch','leaves','operations'],
  ['Payroll & benefits','salary','pay21','loans23','tax24','gratuity'],
  ['Access & approvals','accounts','roles17','jobs18'],
- ['Policies & settings','policies','config20']
+ ['Policies & settings','policies','config20','compliance42']
 ]
 const bar=el('div',id('work'));bar.id='bar25';id('sync').before(bar);bar.append(id('sync'))
 const tools=el('div',bar,null,'pp25')
@@ -88,7 +88,7 @@ menu.classList.add('ppnav')
 const moved=new Set()
 function put(parent,k){if(tabs.has(k)){parent.append(tabs.get(k));moved.add(k)}}
 el('small',menu,'DAILY WORK')
-for(const k of ['dashboard','approvals','tasks','reports19'])put(menu,k)
+for(const k of ['dashboard','approvals','tasks','reports19','assistant43'])put(menu,k)
 const recent=el('div',menu)
 for(const [label,...keys] of groups){
  const group=el('details',menu);el('summary',group,label)
